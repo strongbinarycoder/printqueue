@@ -40,7 +40,7 @@ PrintQueue has **no backend and stores no secrets in this repository**.
 
 ## Requirements
 
-- Xcode 16+ and an Apple Developer account (free is fine for local installs).
+- Xcode 16+. **iCloud sync requires the paid [Apple Developer Program](https://developer.apple.com/programs/) ($99/year)** - CloudKit is not available to free accounts. To build with a free Apple ID, disable iCloud first (see step 2); note that free-account device installs also expire after 7 days and must be re-run from Xcode.
 - iOS 17+ / iPadOS 17+ / macOS 14+ (Mac Catalyst).
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) - the
   `.xcodeproj` is generated from `project.yml` and is intentionally gitignored.
@@ -67,9 +67,11 @@ PrintQueue has **no backend and stores no secrets in this repository**.
    Then re-run `xcodegen generate`. In Xcode, select your team under
    **Signing & Capabilities**.
 
-   > Don't want iCloud sync? Remove the iCloud capability in
-   > `PrintQueue.entitlements` and the `cloudKitDatabase:` argument in
-   > `PrintQueueApp.swift`; the app falls back to a local-only store.
+   > **Free Apple ID (no paid program)?** CloudKit won't sign, so you must
+   > disable iCloud: delete the `com.apple.developer.icloud-*` keys from
+   > `PrintQueue.entitlements` and remove the `cloudKitDatabase:` argument in
+   > `PrintQueueApp.swift`. The app then runs fully on a local-only store (no
+   > cross-device sync). This is also the simplest way to try it without paying.
 
 3. **Build and run** on a simulator, your device, or "My Mac (Mac Catalyst)".
 
