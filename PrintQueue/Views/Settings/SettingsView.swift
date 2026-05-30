@@ -13,6 +13,9 @@ struct SettingsView: View {
     @FocusState private var focusedField: String?
     private let currencies = ["USD", "EUR", "GBP", "CAD", "AUD"]
 
+    /// Live currency symbol for the unit labels on the cost fields ($/kWh -> £/kWh, etc).
+    private var cur: String { Fmt.symbol(for: settings.currency).trimmingCharacters(in: .whitespaces) }
+
     var body: some View {
         Form {
             Section {
@@ -94,11 +97,11 @@ struct SettingsView: View {
             }
 
             Section {
-                numberField("Electricity rate", unit: "$/kWh", value: $settings.electricityRate, decimals: true)
+                numberField("Electricity rate", unit: "\(cur)/kWh", value: $settings.electricityRate, decimals: true)
                 numberField("Printer wattage", unit: "W", value: $settings.printerWattage, decimals: false)
-                numberField("Default labor rate", unit: "$/h", value: $settings.defaultLaborRate, decimals: true)
+                numberField("Default labor rate", unit: "\(cur)/h", value: $settings.defaultLaborRate, decimals: true)
                 numberField("Failure markup", unit: "%", value: $settings.failureRatePercent, decimals: true)
-                numberField("Depreciation", unit: "$/h", value: $settings.wearDepreciation, decimals: true)
+                numberField("Depreciation", unit: "\(cur)/h", value: $settings.wearDepreciation, decimals: true)
                 Picker("Currency", selection: Binding(
                     get: { settings.currency },
                     set: { settings.currency = $0; try? ctx.save() }
@@ -108,7 +111,7 @@ struct SettingsView: View {
             } header: {
                 Text("Cost Defaults")
             } footer: {
-                Text("Enter your electricity rate in $/kWh - it's printed on your utility bill. Printer wattage for a Core One L is roughly 120-200 W average while printing.")
+                Text("Enter your electricity rate per kWh - it's printed on your utility bill. Printer wattage for a Core One L is roughly 120-200 W average while printing.")
             }
 
             Section {
