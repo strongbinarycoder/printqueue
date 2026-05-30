@@ -6,6 +6,7 @@ struct PrinterView: View {
 
     @State private var showStopConfirm = false
     @State private var cameraFull = false
+    @State private var showNoPlayerAlert = false
 
     private var stateColor: Color { Theme.printerStateColor(printer.state) }
     private var isPrinting: Bool { printer.isPrinting }
@@ -88,19 +89,7 @@ struct PrinterView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 2))
             HStack(spacing: 8) {
                 Button {
-                    #if targetEnvironment(macCatalyst)
-                    // On Mac, hand the raw rtsp:// URL to LaunchServices — VLC/IINA register the scheme.
-                    UIApplication.shared.open(url)
-                    #else
-                    // On iOS, prefer the x-callback URL so VLC opens directly with the stream loaded.
-                    if let vlcURL, UIApplication.shared.canOpenURL(vlcURL) {
-                        UIApplication.shared.open(vlcURL)
-                    } else if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else if let store = URL(string: "https://apps.apple.com/app/vlc-for-mobile/id650377962") {
-                        UIApplication.shared.open(store)
-                    }
-                    #endif
+                    openStream(url, vlcURL: vlcURL)
                 } label: {
                     Label("Open in VLC", systemImage: "play.rectangle.fill")
                 }
@@ -120,6 +109,34 @@ struct PrinterView: View {
         .overlay(alignment: .leading) { Rectangle().fill(Theme.purple).frame(width: 3) }
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 4))
+        .alert("No RTSP player found", isPresented: $showNoPlayerAlert) {
+            Button("Copy stream URL") { UIPasteboard.general.string = settings.rtspURL?.absoluteString }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Install VLC (or another RTSP-capable player), or copy the stream URL and open it manually. Embedded playback is coming.")
+        }
+    }
+
+    /// Hands the live stream to an external player, with a graceful fallback when none is installed.
+    /// On iOS, VLC-for-iOS registers `vlc-x-callback://` and loads the stream directly. On Mac,
+    /// VLC/IINA may register the raw `rtsp://` scheme - if nothing handles it, open() reports
+    /// failure and we surface a clear message instead of doing nothing.
+    private func openStream(_ url: URL, vlcURL: URL?) {
+        #if targetEnvironment(macCatalyst)
+        UIApplication.shared.open(url, options: [:]) { success in
+            if !success { showNoPlayerAlert = true }
+        }
+        #else
+        if let vlcURL, UIApplication.shared.canOpenURL(vlcURL) {
+            UIApplication.shared.open(vlcURL)
+        } else if UIApplication.shared.canOpenURL(url) {
+            UIApplication.shared.open(url)
+        } else if let store = URL(string: "https://apps.apple.com/app/vlc-for-mobile/id650377962") {
+            UIApplication.shared.open(store)
+        } else {
+            showNoPlayerAlert = true
+        }
+        #endif
     }
 
     private var connectionBanner: some View {
