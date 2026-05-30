@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var settings: AppSettings
     @Environment(PrinterStore.self) private var printer
+    @Environment(\.modelContext) private var ctx
 
     @State private var testingLink = false
     @State private var testingConnect = false
@@ -98,7 +99,10 @@ struct SettingsView: View {
                 numberField("Default labor rate", unit: "$/h", value: $settings.defaultLaborRate, decimals: true)
                 numberField("Failure markup", unit: "%", value: $settings.failureRatePercent, decimals: true)
                 numberField("Depreciation", unit: "$/h", value: $settings.wearDepreciation, decimals: true)
-                Picker("Currency", selection: $settings.currency) {
+                Picker("Currency", selection: Binding(
+                    get: { settings.currency },
+                    set: { settings.currency = $0; try? ctx.save() }
+                )) {
                     ForEach(currencies, id: \.self) { Text($0).tag($0) }
                 }
             } header: {
@@ -123,6 +127,9 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        // Safety net: persist any field edits (rates, wattage, toggles) when leaving Settings,
+        // in case default autosave hasn't flushed before the view goes away.
+        .onDisappear { try? ctx.save() }
     }
 
     /// A labeled numeric entry that reliably takes focus on Catalyst. The plain
