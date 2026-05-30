@@ -82,6 +82,17 @@ final class PrinterStore {
         catch { return .failure(error) }
     }
 
+    /// Fetches the printer's print-file list for the import flow.
+    func listFiles(settings: AppSettings) async -> Result<[PrusaLinkFileNode], Error> {
+        do { return .success(try await client.files(settings: settings)) }
+        catch { return .failure(error) }
+    }
+
+    /// Fetches a file thumbnail PNG (nil on failure).
+    func fetchThumbnail(path: String, settings: AppSettings) async -> Data? {
+        await client.thumbnail(path: path, settings: settings)
+    }
+
     func testPrusaConnect(settings: AppSettings) async -> Result<[String: Any], Error> {
         do { return .success(try await connect.version(apiKey: settings.prusaConnectApiKey)) }
         catch { return .failure(error) }

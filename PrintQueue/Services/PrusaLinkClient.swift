@@ -53,6 +53,31 @@ struct PrusaLinkStorageList: Codable {
     var storage_list: [Storage]
 }
 
+// File listing. Shape verified against a Core One L at /api/v1/files/usb:
+// a FOLDER node whose `children` are PRINT_FILE / FOLDER nodes.
+struct PrusaLinkFileRefs: Codable, Equatable {
+    var icon: String?
+    var thumbnail: String?
+    var download: String?
+}
+
+struct PrusaLinkFileNode: Codable, Equatable, Identifiable {
+    var name: String
+    var display_name: String?
+    var type: String?            // "FOLDER" or "PRINT_FILE"
+    var m_timestamp: Int?
+    var size: Int64?
+    var ro: Bool?
+    var refs: PrusaLinkFileRefs?
+    var children: [PrusaLinkFileNode]?
+
+    var id: String { name }
+    var isPrintFile: Bool { type == "PRINT_FILE" }
+    var isFolder: Bool { type == "FOLDER" }
+    /// Best display string: slicer display_name if present, else the short 8.3 name.
+    var label: String { display_name ?? name }
+}
+
 struct PrusaLinkVersion: Codable {
     var api: String?
     var version: String?
@@ -166,6 +191,23 @@ actor PrusaLinkClient {
 
     func storage(settings: AppSettings) async throws -> PrusaLinkStorageList {
         try await get("/api/v1/storage", settings: settings, type: PrusaLinkStorageList.self)
+    }
+
+    /// Lists print files on the given storage (default "usb"). Returns the flat list of
+    /// PRINT_FILE nodes found at the top level (Prusa stores sliced files in the root).
+    func files(settings: AppSettings, storage: String = "usb") async throws -> [PrusaLinkFileNode] {
+        let root = try await get("/api/v1/files/\(storage)", settings: settings, type: PrusaLinkFileNode.self)
+        return (root.children ?? []).filter { $0.isPrintFile }
+    }
+
+    /// Downloads a file's thumbnail PNG (from refs.thumbnail). Returns nil on any failure.
+    func thumbnail(path: String, settings: AppSettings) async -> Data? {
+        guard let base = try? baseURL(settings), let url = URL(string: path, relativeTo: base) else { return nil }
+        var req = URLRequest(url: url)
+        req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
+        guard let (data, resp) = try? await session.data(for: req),
+              let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
+        return data
     }
 
     func cameraSnapshot(settings: AppSettings) async throws -> Data {

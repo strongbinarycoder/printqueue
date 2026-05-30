@@ -8,6 +8,7 @@ struct BoardView: View {
     @Query private var filaments: [FilamentModel]
     @State private var editing: ProjectModel?
     @State private var creating = false
+    @State private var importing = false
     /// Column currently hovered during a drag, for highlight feedback.
     @State private var dropTarget: ProjectStatus?
 
@@ -71,8 +72,11 @@ struct BoardView: View {
         .background(Theme.bg)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { creating = true } label: {
-                    Label("New Print", systemImage: "plus")
+                Menu {
+                    Button { creating = true } label: { Label("New Print", systemImage: "plus") }
+                    Button { importing = true } label: { Label("Import from Printer", systemImage: "square.and.arrow.down") }
+                } label: {
+                    Label("Add", systemImage: "plus")
                 }
             }
         }
@@ -83,6 +87,15 @@ struct BoardView: View {
             let p = ProjectModel(name: "New project")
             let _ = (ctx.insert(p))
             ProjectEditSheet(project: p, filaments: filaments, settings: settings) { try? ctx.save() }
+        }
+        .sheet(isPresented: $importing) {
+            ImportFromPrinterSheet(
+                settings: settings,
+                existingFilenames: Set(projects.compactMap { $0.gcodeFilename })
+            ) { imported in
+                for p in imported { ctx.insert(p) }
+                try? ctx.save()
+            }
         }
     }
 
