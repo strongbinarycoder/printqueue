@@ -99,6 +99,7 @@ struct AnalyticsView: View {
                 profitabilityTable
             }
             .padding()
+            .readableWidth()
         }
         .background(Theme.bg)
     }

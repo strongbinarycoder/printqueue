@@ -30,6 +30,7 @@ struct PrinterView: View {
                 if let storage = printer.storage?.storage_list.first { storagePanel(storage: storage) }
             }
             .padding()
+            .readableWidth()
         }
         .background(Theme.bg)
         .refreshable { await printer.pollOnce(settings: settings) }

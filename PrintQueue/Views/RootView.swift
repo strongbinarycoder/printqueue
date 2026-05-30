@@ -27,6 +27,7 @@ enum Tab: String, CaseIterable, Identifiable {
 struct RootView: View {
     @Environment(\.modelContext) private var ctx
     @Environment(PrinterStore.self) private var printer
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     @Query private var settingsArr: [AppSettings]
     @Query private var projects: [ProjectModel]
@@ -37,6 +38,28 @@ struct RootView: View {
     @State private var scannedSpool: ScannedSpool?
 
     var body: some View {
+        rootNavigation
+            .tint(Theme.purple)
+            .task { ensureSeeded() }
+            .onChange(of: settingsArr) { _, _ in restartPolling() }
+            .onChange(of: printer.job?.file?.name) { _, _ in autoTrackActiveJob() }
+            .onOpenURL { handleDeepLink($0) }
+            .onReceive(NotificationCenter.default.publisher(for: .pqRefreshPrinter)) { _ in
+                Task { await printer.pollOnce(settings: settings) }
+            }
+    }
+
+    /// Sidebar split view on regular width (Mac / iPad); tab bar on compact iPhone.
+    @ViewBuilder
+    private var rootNavigation: some View {
+        if sizeClass == .compact {
+            tabNavigation
+        } else {
+            splitNavigation
+        }
+    }
+
+    private var tabNavigation: some View {
         TabView(selection: $tab) {
             ForEach(Tab.allCases) { t in
                 NavigationStack {
@@ -48,11 +71,64 @@ struct RootView: View {
                 .tabItem { Label(t.label, systemImage: t.systemImage) }
             }
         }
-        .tint(Theme.purple)
-        .task { ensureSeeded() }
-        .onChange(of: settingsArr) { _, _ in restartPolling() }
-        .onChange(of: printer.job?.file?.name) { _, _ in autoTrackActiveJob() }
-        .onOpenURL { handleDeepLink($0) }
+    }
+
+    private var splitNavigation: some View {
+        NavigationSplitView {
+            List {
+                ForEach(Tab.allCases) { t in
+                    sidebarRow(t)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationTitle("PrintQueue")
+            .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
+            .safeAreaInset(edge: .bottom) { sidebarStatus }
+        } detail: {
+            NavigationStack {
+                content(for: tab)
+                    .navigationTitle(tab.label)
+                // Status lives in the sidebar here, so no principal toolbar pill.
+            }
+        }
+    }
+
+    private func sidebarRow(_ t: Tab) -> some View {
+        let selected = tab == t
+        return Button {
+            tab = t
+        } label: {
+            Label(t.label, systemImage: t.systemImage)
+                .font(Mono.medium(13))
+                .foregroundStyle(selected ? Theme.purple : Theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 8)
+                .background(selected ? Theme.purple.opacity(0.14) : .clear)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowSeparator(.hidden)
+    }
+
+    /// Connection status shown at the bottom of the sidebar on Mac/iPad.
+    private var sidebarStatus: some View {
+        HStack(spacing: 8) {
+            StatusDot(
+                color: printer.isConnected ? Theme.printerStateColor(printer.state) : Theme.textDim,
+                pulse: printer.state == "PRINTING",
+                size: 7
+            )
+            Text(printer.state)
+                .font(Mono.semibold(9))
+                .tracking(2)
+                .foregroundStyle(Theme.textSecondary)
+            Spacer()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.surface)
     }
 
     private func handleDeepLink(_ url: URL) {

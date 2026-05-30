@@ -68,6 +68,7 @@ struct BoardView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 32)
+            .readableWidth()
         }
         .background(Theme.bg)
         .toolbar {
@@ -97,6 +98,9 @@ struct BoardView: View {
                 try? ctx.save()
             }
         }
+        // Mac/iPad menu-bar commands (cmd-N, cmd-shift-I).
+        .onReceive(NotificationCenter.default.publisher(for: .pqNewPrint)) { _ in creating = true }
+        .onReceive(NotificationCenter.default.publisher(for: .pqImportFromPrinter)) { _ in importing = true }
     }
 
     /// Moves a single project to a new status, stamping completion when entering Done.

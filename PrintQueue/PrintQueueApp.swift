@@ -50,5 +50,6 @@ struct PrintQueueApp: App {
                 .preferredColorScheme(.dark)
         }
         .modelContainer(modelContainer)
+        .commands { PrintQueueCommands() }
     }
 }
