@@ -1,10 +1,21 @@
 import Foundation
 
 enum Fmt {
+    /// Currency symbol for a supported ISO code (matches the Settings picker). Falls back to the
+    /// code itself for anything unmapped, so an unknown currency still reads sensibly.
+    static func symbol(for code: String) -> String {
+        switch code {
+        case "USD", "CAD", "AUD": return "$"
+        case "EUR": return "€"
+        case "GBP": return "£"
+        default: return code + " "
+        }
+    }
+
     static func currency(_ amount: Double, _ code: String = "USD") -> String {
         let sign = amount < 0 ? "-" : ""
         let abs = String(format: "%.2f", Swift.abs(amount))
-        return code == "USD" ? "\(sign)$\(abs)" : "\(sign)\(abs) \(code)"
+        return "\(sign)\(symbol(for: code))\(abs)"
     }
 
     static func minutes(_ minutes: Double) -> String {

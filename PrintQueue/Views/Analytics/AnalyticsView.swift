@@ -115,10 +115,10 @@ struct AnalyticsView: View {
                 .background(Theme.amber.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 4))
             VStack(alignment: .leading, spacing: 2) {
-                Text("$\(String(format: "%.3f", settings.electricityRate))/kWh")
+                Text("\(Fmt.symbol(for: settings.currency))\(String(format: "%.3f", settings.electricityRate))/kWh")
                     .font(Mono.semibold(12))
                     .foregroundStyle(Theme.text)
-                Text("Printer draws \(Int(settings.printerWattage))W · \(String(format: "$%.3f", costPerHour))/h electricity")
+                Text("Printer draws \(Int(settings.printerWattage))W · \(Fmt.symbol(for: settings.currency))\(String(format: "%.3f", costPerHour))/h electricity")
                     .font(Mono.regular(10))
                     .foregroundStyle(Theme.textSecondary)
             }

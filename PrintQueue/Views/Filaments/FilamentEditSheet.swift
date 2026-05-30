@@ -24,7 +24,7 @@ struct FilamentEditSheet: View {
                 Section("Weight") {
                     HStack { Text("Total"); Spacer(); TextField("g", value: $filament.weightG, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                     HStack { Text("Remaining"); Spacer(); TextField("g", value: $filament.remainingG, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                    HStack { Text("Price"); Spacer(); TextField("$/kg", value: $filament.pricePerKg, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    HStack { Text("Price /kg"); Spacer(); TextField("0.00", value: $filament.pricePerKg, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                 }
                 Section("Temps") {
                     Stepper("Nozzle low \(filament.nozzleTempMin)°", value: $filament.nozzleTempMin, in: 150...350)
