@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var linkResult: String?
     @State private var connectResult: String?
     @State private var showCurrencyPicker = false
+    @FocusState private var focusedField: String?
     private let currencies = ["USD", "EUR", "GBP", "CAD", "AUD"]
 
     var body: some View {
@@ -92,17 +93,11 @@ struct SettingsView: View {
             }
 
             Section {
-                HStack {
-                    Text("Electricity rate")
-                    Spacer()
-                    TextField("$/kWh", value: $settings.electricityRate, format: .number.precision(.fractionLength(0...4)))
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                }
-                HStack { Text("Printer wattage"); Spacer(); TextField("W", value: $settings.printerWattage, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing) }
-                HStack { Text("Default labor rate"); Spacer(); TextField("$/h", value: $settings.defaultLaborRate, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                HStack { Text("Failure markup"); Spacer(); TextField("%", value: $settings.failureRatePercent, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                HStack { Text("Depreciation"); Spacer(); TextField("$/h", value: $settings.wearDepreciation, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                numberField("Electricity rate", unit: "$/kWh", value: $settings.electricityRate, decimals: true)
+                numberField("Printer wattage", unit: "W", value: $settings.printerWattage, decimals: false)
+                numberField("Default labor rate", unit: "$/h", value: $settings.defaultLaborRate, decimals: true)
+                numberField("Failure markup", unit: "%", value: $settings.failureRatePercent, decimals: true)
+                numberField("Depreciation", unit: "$/h", value: $settings.wearDepreciation, decimals: true)
                 Picker("Currency", selection: $settings.currency) {
                     ForEach(currencies, id: \.self) { Text($0).tag($0) }
                 }
@@ -128,6 +123,30 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// A labeled numeric entry that reliably takes focus on Catalyst. The plain
+    /// `HStack { Text; Spacer; TextField }` pattern let the Form row's selection gesture swallow
+    /// the click, so the field looked editable but never focused. A bordered, fixed-width field
+    /// with its own tap-to-focus gives a real hit target on Mac, iPad, and iPhone.
+    @ViewBuilder
+    private func numberField(_ title: String, unit: String, value: Binding<Double>, decimals: Bool) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            TextField(unit, value: value, format: .number.precision(.fractionLength(decimals ? 0...4 : 0...0)))
+                .multilineTextAlignment(.trailing)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 96)
+                .focused($focusedField, equals: title)
+                #if !targetEnvironment(macCatalyst)
+                .keyboardType(decimals ? .decimalPad : .numberPad)
+                #endif
+            Text(unit)
+                .font(Mono.regular(10))
+                .foregroundStyle(.secondary)
+                .frame(width: 38, alignment: .leading)
+        }
     }
 
     private func testPrusaLink() async {
