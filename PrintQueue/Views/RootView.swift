@@ -51,6 +51,7 @@ struct RootView: View {
         .tint(Theme.purple)
         .task { ensureSeeded() }
         .onChange(of: settingsArr) { _, _ in restartPolling() }
+        .onChange(of: printer.job?.file?.name) { _, _ in autoTrackActiveJob() }
         .onOpenURL { handleDeepLink($0) }
     }
 
@@ -58,6 +59,42 @@ struct RootView: View {
         guard let spool = ScannedSpool.parse(url) else { return }
         tab = .filaments
         scannedSpool = spool
+    }
+
+    /// When auto-sync is on and the printer starts a job not already on the board, add it as a
+    /// Printing card. Matches first by exact gcode filename, then fuzzily by name, to avoid dupes.
+    private func autoTrackActiveJob() {
+        guard settings.autoSyncEnabled, printer.isPrinting,
+              let file = printer.job?.file, let filename = file.name else { return }
+
+        // Already tracked by this exact file?
+        if projects.contains(where: { $0.gcodeFilename == filename }) {
+            promoteToPrinting(matchingFilename: filename)
+            return
+        }
+        // Fuzzy name match against an existing card (e.g. imported but not yet started)?
+        if let match = FuzzyMatch.matchProject(filename: file.display_name ?? filename, projects: projects) {
+            match.gcodeFilename = filename
+            match.status = .printing
+            try? ctx.save()
+            return
+        }
+        // New, untracked job: create a Printing card from the filename.
+        let parsed = SlicerFilename.parse(file.display_name ?? filename)
+        let p = ProjectModel(name: parsed.name, status: .printing)
+        p.gcodeFilename = filename
+        if let lh = parsed.layerHeight { p.layerHeight = lh }
+        if let mins = parsed.minutes { p.printMinutes = mins }
+        if let mat = parsed.material { p.filamentType = mat }
+        ctx.insert(p)
+        try? ctx.save()
+    }
+
+    /// Moves a queued card with this filename into Printing.
+    private func promoteToPrinting(matchingFilename filename: String) {
+        guard let p = projects.first(where: { $0.gcodeFilename == filename }), p.status != .printing else { return }
+        p.status = .printing
+        try? ctx.save()
     }
 
     @ToolbarContentBuilder

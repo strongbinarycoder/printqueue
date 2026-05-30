@@ -34,10 +34,11 @@ struct SettingsView: View {
                 if let r = linkResult {
                     Text(r).font(Mono.regular(10)).foregroundStyle(r.hasPrefix("OK") ? Theme.green : Theme.red)
                 }
+                Toggle("Auto-track active prints", isOn: $settings.autoSyncEnabled)
             } header: {
                 Text("PrusaLink (Local Network)")
             } footer: {
-                Text("Find the API key on the printer LCD: Settings → Network → PrusaLink. The first poll triggers an iOS local network permission prompt — accept it.")
+                Text("Find the API key on the printer LCD: Settings → Network → PrusaLink. The first poll triggers an iOS local network permission prompt — accept it. With auto-track on, a print the printer starts that isn't already on your board is added as a Printing card automatically.")
             }
 
             Section {

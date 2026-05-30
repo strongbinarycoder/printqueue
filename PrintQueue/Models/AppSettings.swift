@@ -13,6 +13,10 @@ final class AppSettings {
     var pollIntervalPrinting: Int = 10
     var pollIntervalIdle: Int = 30
 
+    // When on, a print the printer starts that isn't already on the board is auto-added as a
+    // Printing card. Off by default - the user imports from the printer manually instead.
+    var autoSyncEnabled: Bool = false
+
     // Prusa Connect (cloud)
     var prusaConnectApiKey: String = ""
     var prusaConnectEnabled: Bool = false
