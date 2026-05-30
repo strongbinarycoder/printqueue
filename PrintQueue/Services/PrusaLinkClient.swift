@@ -1,0 +1,186 @@
+import Foundation
+
+// MARK: - Response shapes
+
+struct PrusaLinkStatus: Codable, Equatable {
+    struct Printer: Codable, Equatable {
+        var state: String
+        var temp_nozzle: Double?
+        var target_nozzle: Double?
+        var temp_bed: Double?
+        var target_bed: Double?
+        var axis_z: Double?
+        var flow: Double?
+        var speed: Double?
+        var fan_print: Double?
+    }
+    struct Job: Codable, Equatable {
+        var id: Int?
+        var progress: Double?
+        var time_remaining: Double?
+        var time_printing: Double?
+        var filament_used_g: Double?
+    }
+    var printer: Printer?
+    var job: Job?
+}
+
+struct PrusaLinkJobInfo: Codable {
+    struct FileRef: Codable {
+        var name: String?
+        var display_name: String?
+        var size: Int64?
+        var m_timestamp: Int?
+    }
+    var id: Int?
+    var state: String?
+    var progress: Double?
+    var time_remaining: Double?
+    var time_printing: Double?
+    var file: FileRef?
+}
+
+struct PrusaLinkStorageList: Codable {
+    struct Storage: Codable {
+        var name: String?
+        var type: String?
+        var path: String?
+        var free_space: Int64?
+        var total_space: Int64?
+        var available: Bool?
+        var read_only: Bool?
+    }
+    var storage_list: [Storage]
+}
+
+struct PrusaLinkVersion: Codable {
+    var api: String?
+    var version: String?
+    var text: String?
+    var hostname: String?
+    // Core One L firmware reports these instead of `version`.
+    var server: String?
+    var firmware: String?
+    var printer: String?
+
+    /// Best human-readable build string from whichever fields the firmware populated.
+    var displayVersion: String? { firmware ?? server ?? version }
+}
+
+// MARK: - Client
+
+enum PrusaLinkError: LocalizedError {
+    case missingConfig
+    case http(Int)
+    case decode(String)
+    case transport(String)
+    var errorDescription: String? {
+        switch self {
+        case .missingConfig: return "Set printer IP and API key in Settings."
+        case .http(let c): return "HTTP \(c)"
+        case .decode(let s): return "Decode error: \(s)"
+        case .transport(let s): return s
+        }
+    }
+}
+
+actor PrusaLinkClient {
+    private let session: URLSession
+
+    init() {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 8
+        cfg.timeoutIntervalForResource = 12
+        cfg.waitsForConnectivity = false
+        self.session = URLSession(configuration: cfg)
+    }
+
+    private func baseURL(_ s: AppSettings) throws -> URL {
+        guard !s.printerIp.isEmpty else { throw PrusaLinkError.missingConfig }
+        let host = s.printerIp
+        let urlString = host.contains("://") ? host : "http://\(host)"
+        guard let u = URL(string: urlString) else { throw PrusaLinkError.missingConfig }
+        return u
+    }
+
+    private func get<T: Decodable>(_ path: String, settings: AppSettings, type: T.Type) async throws -> T {
+        let base = try baseURL(settings)
+        guard let url = URL(string: path, relativeTo: base) else { throw PrusaLinkError.missingConfig }
+        var req = URLRequest(url: url)
+        req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
+        do {
+            let (data, resp) = try await session.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw PrusaLinkError.http(http.statusCode)
+            }
+            do { return try JSONDecoder().decode(T.self, from: data) }
+            catch { throw PrusaLinkError.decode(String(describing: error)) }
+        } catch let e as PrusaLinkError { throw e }
+        catch { throw PrusaLinkError.transport(error.localizedDescription) }
+    }
+
+    /// Like `get`, but returns nil for an HTTP 204 / empty body. PrusaLink answers `/api/v1/job`
+    /// with 204 No Content when no job is active, which would otherwise surface as a decode error.
+    private func getOptional<T: Decodable>(_ path: String, settings: AppSettings, type: T.Type) async throws -> T? {
+        let base = try baseURL(settings)
+        guard let url = URL(string: path, relativeTo: base) else { throw PrusaLinkError.missingConfig }
+        var req = URLRequest(url: url)
+        req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
+        do {
+            let (data, resp) = try await session.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 204 || data.isEmpty { return nil }
+            if !(200..<300).contains(code) { throw PrusaLinkError.http(code) }
+            do { return try JSONDecoder().decode(T.self, from: data) }
+            catch { throw PrusaLinkError.decode(String(describing: error)) }
+        } catch let e as PrusaLinkError { throw e }
+        catch { throw PrusaLinkError.transport(error.localizedDescription) }
+    }
+
+    private func action(_ path: String, method: String, settings: AppSettings) async throws {
+        let base = try baseURL(settings)
+        guard let url = URL(string: path, relativeTo: base) else { throw PrusaLinkError.missingConfig }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
+        do {
+            let (_, resp) = try await session.data(for: req)
+            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw PrusaLinkError.http(http.statusCode)
+            }
+        } catch let e as PrusaLinkError { throw e }
+        catch { throw PrusaLinkError.transport(error.localizedDescription) }
+    }
+
+    func version(settings: AppSettings) async throws -> PrusaLinkVersion {
+        try await get("/api/version", settings: settings, type: PrusaLinkVersion.self)
+    }
+
+    func status(settings: AppSettings) async throws -> PrusaLinkStatus {
+        try await get("/api/v1/status", settings: settings, type: PrusaLinkStatus.self)
+    }
+
+    func job(settings: AppSettings) async throws -> PrusaLinkJobInfo? {
+        try await getOptional("/api/v1/job", settings: settings, type: PrusaLinkJobInfo.self)
+    }
+
+    func storage(settings: AppSettings) async throws -> PrusaLinkStorageList {
+        try await get("/api/v1/storage", settings: settings, type: PrusaLinkStorageList.self)
+    }
+
+    func cameraSnapshot(settings: AppSettings) async throws -> Data {
+        let base = try baseURL(settings)
+        guard let url = URL(string: "/api/v1/cameras/snap", relativeTo: base) else { throw PrusaLinkError.missingConfig }
+        var req = URLRequest(url: url)
+        req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
+        let (data, resp) = try await session.data(for: req)
+        if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw PrusaLinkError.http(http.statusCode)
+        }
+        return data
+    }
+
+    func pause(jobId: Int, settings: AppSettings) async throws { try await action("/api/v1/job/\(jobId)/pause", method: "PUT", settings: settings) }
+    func resume(jobId: Int, settings: AppSettings) async throws { try await action("/api/v1/job/\(jobId)/resume", method: "PUT", settings: settings) }
+    func stop(jobId: Int, settings: AppSettings) async throws { try await action("/api/v1/job/\(jobId)", method: "DELETE", settings: settings) }
+}
