@@ -111,6 +111,9 @@ enum PrusaLinkError: LocalizedError {
 
 actor PrusaLinkClient {
     private let session: URLSession
+    /// Separate session for file downloads: print files are ~1 MB+, so the polling session's
+    /// short 8s/12s timeouts (tuned for tiny status responses) would always time out.
+    private let downloadSession: URLSession
 
     init() {
         let cfg = URLSessionConfiguration.ephemeral
@@ -118,6 +121,12 @@ actor PrusaLinkClient {
         cfg.timeoutIntervalForResource = 12
         cfg.waitsForConnectivity = false
         self.session = URLSession(configuration: cfg)
+
+        let dl = URLSessionConfiguration.ephemeral
+        dl.timeoutIntervalForRequest = 30
+        dl.timeoutIntervalForResource = 120
+        dl.waitsForConnectivity = false
+        self.downloadSession = URLSession(configuration: dl)
     }
 
     private func baseURL(_ s: AppSettings) throws -> URL {
@@ -200,21 +209,35 @@ actor PrusaLinkClient {
         return (root.children ?? []).filter { $0.isPrintFile }
     }
 
-    /// Downloads a print file's raw bytes (from refs.download, e.g. "/usb/NAME.BGC"). Returns nil
-    /// on failure. Note: PrusaLink returns 404 for the download path while that file is PRINTING or
-    /// PAUSED (firmware policy), so this only succeeds for idle files.
-    func download(path: String, settings: AppSettings) async -> Data? {
-        guard let base = try? baseURL(settings), let url = URL(string: path, relativeTo: base) else { return nil }
+    /// Result of a file download attempt, with a reason on failure for diagnostics.
+    enum DownloadResult {
+        case ok(Data)
+        case failed(String)
+    }
+
+    /// Downloads a print file's raw bytes (from refs.download, e.g. "/usb/NAME.BGC"). Note:
+    /// PrusaLink returns 404 for the download path while that file is PRINTING or PAUSED (firmware
+    /// policy), so this only succeeds for idle files. Uses a long per-request timeout since print
+    /// files are ~1 MB+, unlike the small polling responses on the shared 8s-timeout session.
+    func download(path: String, settings: AppSettings) async -> DownloadResult {
+        guard let base = try? baseURL(settings), let url = URL(string: path, relativeTo: base) else {
+            return .failed("bad-url")
+        }
         var req = URLRequest(url: url)
         req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
-        guard let (data, resp) = try? await session.data(for: req),
-              let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
-        return data
+        do {
+            let (data, resp) = try await downloadSession.data(for: req)
+            guard let http = resp as? HTTPURLResponse else { return .failed("no-http") }
+            guard (200..<300).contains(http.statusCode) else { return .failed("http-\(http.statusCode)") }
+            return .ok(data)
+        } catch {
+            return .failed("err-\(error.localizedDescription)")
+        }
     }
 
     /// Downloads a print file and extracts its estimated filament grams from the bgcode metadata.
     func filamentGrams(path: String, settings: AppSettings) async -> Double? {
-        guard let data = await download(path: path, settings: settings) else { return nil }
+        guard case .ok(let data) = await download(path: path, settings: settings) else { return nil }
         return BGCodeMetadata.filamentGrams(from: data)
     }
 

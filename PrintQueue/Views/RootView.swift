@@ -36,16 +36,19 @@ struct RootView: View {
     @State private var tab: Tab = .board
     @State private var seeded = false
     @State private var scannedSpool: ScannedSpool?
+    /// Per-file count of failed grams-download attempts, to stop retrying truly un-parseable files.
+    @State private var gramsTries: [String: Int] = [:]
 
     var body: some View {
         rootNavigation
             .tint(Theme.purple)
             .task { ensureSeeded() }
+            .task { await gramsBackfillLoop() }
             .onChange(of: settingsArr) { _, _ in restartPolling() }
             // Fire on job filename change, on printer-state change, and when auto-track is toggled
             // on - so a job that is ALREADY running (filename unchanged) still gets promoted.
             .onChange(of: printer.job?.file?.name) { _, _ in autoTrackActiveJob() }
-            .onChange(of: printer.state) { _, _ in autoTrackActiveJob() }
+            .onChange(of: printer.state) { _, _ in autoTrackActiveJob(); Task { await backfillGrams() } }
             .onChange(of: settings.autoSyncEnabled) { _, on in if on { autoTrackActiveJob() } }
             .onOpenURL { handleDeepLink($0) }
             .onReceive(NotificationCenter.default.publisher(for: .pqRefreshPrinter)) { _ in
@@ -175,6 +178,42 @@ struct RootView: View {
         guard let p = projects.first(where: { $0.gcodeFilename == filename }), p.status != .printing else { return }
         p.status = .printing
         try? ctx.save()
+    }
+
+    /// Periodically backfills filament grams for cards that still show 0g. The printer blocks
+    /// downloads for the file it's *currently* printing, so those resolve only once the print
+    /// finishes and the file goes idle; this loop catches that moment (and any other idle file).
+    private func gramsBackfillLoop() async {
+        while !Task.isCancelled {
+            await backfillGrams()
+            try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)  // every 60s
+        }
+    }
+
+    /// Downloads + parses grams for up to a few cards missing a weight, skipping the file that's
+    /// printing right now (its download is firmware-locked) and files that have failed too often.
+    /// Fetches projects fresh from the context each pass - the @Query array would be stale when
+    /// read from inside the long-lived backfill task.
+    private func backfillGrams() async {
+        let snapshot = settings
+        guard !snapshot.printerIp.isEmpty, !snapshot.prusaLinkApiKey.isEmpty else { return }
+        let printingNow = printer.isPrinting ? printer.job?.file?.name : nil
+
+        let all = (try? ctx.fetch(FetchDescriptor<ProjectModel>())) ?? []
+        let candidates = all.filter {
+            guard let f = $0.gcodeFilename, !f.isEmpty else { return false }
+            return $0.gramsEstimate == 0 && f != printingNow && (gramsTries[f] ?? 0) < 3
+        }
+        for p in candidates.prefix(3) {
+            guard let f = p.gcodeFilename else { continue }
+            if let grams = await printer.fetchFilamentGrams(path: "/usb/\(f)", settings: snapshot), grams > 0 {
+                p.gramsEstimate = grams
+                try? ctx.save()
+                gramsTries[f] = nil
+            } else {
+                gramsTries[f] = (gramsTries[f] ?? 0) + 1
+            }
+        }
     }
 
     @ToolbarContentBuilder
