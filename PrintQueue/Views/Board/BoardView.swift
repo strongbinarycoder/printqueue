@@ -82,7 +82,8 @@ struct BoardView: View {
             }
         }
         .sheet(item: $editing) { proj in
-            ProjectEditSheet(project: proj, filaments: filaments, settings: settings) { try? ctx.save() }
+            ProjectEditSheet(project: proj, filaments: filaments, settings: settings, onSave: { try? ctx.save() },
+                             onDelete: { ctx.delete(proj); try? ctx.save() })
         }
         .sheet(isPresented: $creating) {
             let p = ProjectModel(name: "New project")

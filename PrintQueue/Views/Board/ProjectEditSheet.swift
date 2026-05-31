@@ -6,8 +6,12 @@ struct ProjectEditSheet: View {
     let settings: AppSettings
     let onSave: () -> Void
 
+    /// Called when the user deletes this project, so the parent can remove it from the store.
+    var onDelete: (() -> Void)? = nil
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var ctx
+    @State private var confirmDelete = false
 
     private let infillPatterns = ["grid", "gyroid", "cubic", "lightning", "honeycomb", "triangular", "concentric"]
     private let supportTypes = ["organic", "grid", "snug"]
@@ -80,6 +84,20 @@ struct ProjectEditSheet: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
+
+                Section {
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Label("Delete Project", systemImage: "trash")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .confirmationDialog("Delete this project?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    if let onDelete { onDelete() } else { ctx.delete(project); try? ctx.save() }
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
             }
             .navigationTitle(project.name.isEmpty ? "New Project" : "Edit")
             .navigationBarTitleDisplayMode(.inline)
