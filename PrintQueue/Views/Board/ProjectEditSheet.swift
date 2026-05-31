@@ -69,10 +69,22 @@ struct ProjectEditSheet: View {
                     Toggle("Ironing", isOn: $project.ironing)
                 }
 
-                Section("Revenue") {
+                Section {
                     HStack { Text("Sale price"); Spacer(); TextField(settings.currency, value: $project.salePrice, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                     HStack { Text("Labor minutes"); Spacer(); TextField("min", value: $project.laborMinutes, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing) }
                     HStack { Text("Labor rate"); Spacer(); TextField("\(settings.currency)/h", value: $project.laborRate, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    HStack {
+                        Text("SKU")
+                        Spacer()
+                        TextField("listing SKU", text: $project.sku)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .multilineTextAlignment(.trailing)
+                    }
+                } header: {
+                    Text("Revenue")
+                } footer: {
+                    Text("Sale price is used until you import real sales. SKU matches imported Etsy/Shopify/Amazon sales rows to this project automatically.")
                 }
 
                 Section("Notes") {
