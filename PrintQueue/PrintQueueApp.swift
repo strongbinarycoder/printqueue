@@ -12,6 +12,7 @@ struct PrintQueueApp: App {
             FilamentModel.self,
             AppSettings.self,
             HistoryEntry.self,
+            SaleRecord.self,
         ])
 
         // Local-only when CloudKit can't work, so the app never crashes in CloudKit setup.
