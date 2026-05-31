@@ -94,26 +94,32 @@ struct FilamentCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 2))
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Button(action: onWeigh) {
                     Label("Weigh", systemImage: "scalemass")
                         .font(Mono.medium(10))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 Button(action: onEdit) {
                     Label("Edit", systemImage: "pencil")
                         .font(Mono.medium(10))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 Button { showLabel = true } label: {
                     Label("Label", systemImage: "barcode.viewfinder")
                         .font(Mono.medium(10))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                Spacer()
+                Spacer(minLength: 0)
                 Button(role: .destructive) { showDeleteConfirm = true } label: {
                     Image(systemName: "trash").font(.system(size: 11))
                 }
