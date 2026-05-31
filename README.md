@@ -9,6 +9,10 @@ across your own devices via iCloud (CloudKit). **There is no server** - the app
 talks directly to your printer on your local network and to Prusa Connect's
 cloud API using credentials you enter on-device.
 
+<p align="center">
+  <img src="docs/board.png" alt="PrintQueue kanban board" width="320">
+</p>
+
 ## Features
 
 - **Kanban board** - Queued / Printing / Done / Failed, with drag-and-drop and
