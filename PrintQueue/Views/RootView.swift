@@ -42,7 +42,11 @@ struct RootView: View {
             .tint(Theme.purple)
             .task { ensureSeeded() }
             .onChange(of: settingsArr) { _, _ in restartPolling() }
+            // Fire on job filename change, on printer-state change, and when auto-track is toggled
+            // on - so a job that is ALREADY running (filename unchanged) still gets promoted.
             .onChange(of: printer.job?.file?.name) { _, _ in autoTrackActiveJob() }
+            .onChange(of: printer.state) { _, _ in autoTrackActiveJob() }
+            .onChange(of: settings.autoSyncEnabled) { _, on in if on { autoTrackActiveJob() } }
             .onOpenURL { handleDeepLink($0) }
             .onReceive(NotificationCenter.default.publisher(for: .pqRefreshPrinter)) { _ in
                 Task { await printer.pollOnce(settings: settings) }
