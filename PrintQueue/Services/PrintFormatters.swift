@@ -54,10 +54,16 @@ struct CostBreakdown {
     let margin: Double
     let grams: Double
     let minutes: Double
+    var revenue: Double = 0       // sales revenue (or manual salePrice fallback)
+    var unitsSold: Int = 0        // total units across attributed sales
 }
 
 enum CostCalc {
-    static func calc(project: ProjectModel, filament: FilamentModel?, settings: AppSettings) -> CostBreakdown {
+    /// `sales` are the SaleRecords attributed to this project. When present, revenue is their
+    /// summed netRevenue (gross + shipping - fees) and profit nets out the per-print cost times the
+    /// units sold; otherwise it falls back to the project's single manual salePrice.
+    static func calc(project: ProjectModel, filament: FilamentModel?, settings: AppSettings,
+                     sales: [SaleRecord] = []) -> CostBreakdown {
         let grams = project.effectiveGrams
         let mins = project.effectiveMinutes
         let pricePerKg = filament?.pricePerKg ?? 25
@@ -69,13 +75,26 @@ enum CostCalc {
         let baseCost = filamentCost + electricityCost + laborCost + depreciationCost
         let failureMarkup = baseCost * (settings.failureRatePercent / 100)
         let totalCost = baseCost + failureMarkup
-        let profit = project.salePrice - totalCost
-        let margin = project.salePrice > 0 ? (profit / project.salePrice) * 100 : 0
+
+        let revenue: Double
+        let profit: Double
+        if !sales.isEmpty {
+            // Real sales: revenue from records, cost scaled by units sold.
+            let unitsSold = sales.reduce(0) { $0 + max(1, $1.units) }
+            revenue = sales.reduce(0) { $0 + $1.netRevenue }
+            profit = revenue - totalCost * Double(unitsSold)
+        } else {
+            revenue = project.salePrice
+            profit = project.salePrice - totalCost
+        }
+        let margin = revenue > 0 ? (profit / revenue) * 100 : 0
+
         return CostBreakdown(
             filament: filamentCost, electricity: electricityCost, labor: laborCost,
             depreciation: depreciationCost, failureMarkup: failureMarkup,
             baseCost: baseCost, totalCost: totalCost,
-            profit: profit, margin: margin, grams: grams, minutes: mins
+            profit: profit, margin: margin, grams: grams, minutes: mins,
+            revenue: revenue, unitsSold: sales.reduce(0) { $0 + max(1, $1.units) }
         )
     }
 }

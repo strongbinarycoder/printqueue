@@ -4,8 +4,9 @@ struct ProjectCard: View {
     let project: ProjectModel
     let filament: FilamentModel?
     let settings: AppSettings
+    var sales: [SaleRecord] = []
 
-    var costs: CostBreakdown { CostCalc.calc(project: project, filament: filament, settings: settings) }
+    var costs: CostBreakdown { CostCalc.calc(project: project, filament: filament, settings: settings, sales: sales) }
     var accent: Color { Color(hex: project.filamentColorHex) }
 
     var body: some View {
@@ -39,10 +40,10 @@ struct ProjectCard: View {
                 statBlock(label: "COST", value: Fmt.currency(costs.totalCost, settings.currency))
             }
 
-            if project.salePrice > 0 {
+            if project.salePrice > 0 || !sales.isEmpty {
                 Divider().overlay(Theme.border)
                 HStack {
-                    Text("PROFIT")
+                    Text(sales.isEmpty ? "PROFIT" : "PROFIT · \(sales.reduce(0) { $0 + max(1, $1.units) }) SOLD")
                         .font(Mono.bold(9)).tracking(2)
                         .foregroundStyle(Theme.textDim)
                     Spacer()

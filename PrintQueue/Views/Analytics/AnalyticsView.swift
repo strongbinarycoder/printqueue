@@ -4,11 +4,19 @@ import Charts
 
 struct AnalyticsView: View {
     let settings: AppSettings
+    @Environment(\.modelContext) private var ctx
     @Query private var projects: [ProjectModel]
     @Query private var filaments: [FilamentModel]
+    @Query private var sales: [SaleRecord]
+    @State private var importingSales = false
 
     private var done: [ProjectModel] { projects.filter { $0.status == .done } }
     private var all: [ProjectModel] { projects.filter { $0.status != .failed } }
+
+    /// Sales attributed to a given project.
+    private func sales(for p: ProjectModel) -> [SaleRecord] {
+        sales.filter { $0.projectId == p.id }
+    }
 
     private struct Totals {
         var totalCost: Double = 0
@@ -30,17 +38,17 @@ struct AnalyticsView: View {
         var marginSum: Double = 0
         var marginCount = 0
         for p in all {
-            let c = CostCalc.calc(project: p, filament: filament(for: p), settings: settings)
+            let s = sales(for: p)
+            let c = CostCalc.calc(project: p, filament: filament(for: p), settings: settings, sales: s)
             t.totalCost += c.totalCost
             t.totalMinutes += c.minutes
             t.totalGrams += c.grams
-            if p.status == .done {
-                t.totalRevenue += p.salePrice
-                if p.salePrice > 0 {
-                    t.totalProfit += c.profit
-                    marginSum += c.margin
-                    marginCount += 1
-                }
+            // Revenue counts whenever there's a real sale, or a done project with a manual price.
+            let hasRevenue = !s.isEmpty || (p.status == .done && p.salePrice > 0)
+            if hasRevenue {
+                t.totalRevenue += c.revenue
+                t.totalProfit += c.profit
+                if c.revenue > 0 { marginSum += c.margin; marginCount += 1 }
             }
         }
         t.avgCost = all.isEmpty ? 0 : t.totalCost / Double(all.count)
@@ -102,6 +110,19 @@ struct AnalyticsView: View {
             .readableWidth()
         }
         .background(Theme.bg)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { importingSales = true } label: {
+                    Label("Import Sales", systemImage: "square.and.arrow.down")
+                }
+            }
+        }
+        .sheet(isPresented: $importingSales) {
+            ImportSalesSheet(projects: projects) { records in
+                for r in records { ctx.insert(r) }
+                try? ctx.save()
+            }
+        }
     }
 
     private var ratesBanner: some View {
@@ -199,15 +220,21 @@ struct AnalyticsView: View {
             PQLabel(text: "Profitability ledger")
             VStack(spacing: 1) {
                 ForEach(all) { p in
-                    let c = CostCalc.calc(project: p, filament: filament(for: p), settings: settings)
+                    let s = sales(for: p)
+                    let c = CostCalc.calc(project: p, filament: filament(for: p), settings: settings, sales: s)
+                    let hasRevenue = !s.isEmpty || p.salePrice > 0
                     HStack {
                         HStack(spacing: 8) {
                             Rectangle().fill(Color(hex: p.filamentColorHex)).frame(width: 8, height: 8)
                             Text(p.name).font(Mono.medium(11)).foregroundStyle(Theme.text)
+                            if !s.isEmpty {
+                                Text("\(s.reduce(0) { $0 + max(1, $1.units) })×")
+                                    .font(Mono.bold(8)).foregroundStyle(Theme.textDim)
+                            }
                         }
                         Spacer()
                         Text(Fmt.currency(c.totalCost, settings.currency)).font(Mono.medium(11)).foregroundStyle(Theme.text)
-                        if p.salePrice > 0 {
+                        if hasRevenue {
                             Text(Fmt.currency(c.profit, settings.currency))
                                 .font(Mono.semibold(11))
                                 .foregroundStyle(c.profit >= 0 ? Theme.green : Theme.red)

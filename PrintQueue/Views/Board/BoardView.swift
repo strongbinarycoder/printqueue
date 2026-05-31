@@ -6,6 +6,7 @@ struct BoardView: View {
     @Environment(\.modelContext) private var ctx
     @Query private var projects: [ProjectModel]
     @Query private var filaments: [FilamentModel]
+    @Query private var allSales: [SaleRecord]
     @State private var editing: ProjectModel?
     @State private var creating = false
     @State private var importing = false
@@ -19,6 +20,10 @@ struct BoardView: View {
     private func filament(for project: ProjectModel) -> FilamentModel? {
         guard let id = project.filamentId else { return nil }
         return filaments.first { $0.id == id }
+    }
+
+    private func sales(for project: ProjectModel) -> [SaleRecord] {
+        allSales.filter { $0.projectId == project.id }
     }
 
     var body: some View {
@@ -38,11 +43,11 @@ struct BoardView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 3))
                         } else {
                             ForEach(group) { p in
-                                ProjectCard(project: p, filament: filament(for: p), settings: settings)
+                                ProjectCard(project: p, filament: filament(for: p), settings: settings, sales: sales(for: p))
                                     .onTapGesture { editing = p }
                                     .draggable(p.id) {
                                         // Lightweight drag preview.
-                                        ProjectCard(project: p, filament: filament(for: p), settings: settings)
+                                        ProjectCard(project: p, filament: filament(for: p), settings: settings, sales: sales(for: p))
                                             .frame(width: 280)
                                             .opacity(0.9)
                                     }
