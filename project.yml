@@ -32,7 +32,9 @@ targets:
         ENABLE_PREVIEWS: YES
         DEVELOPMENT_ASSET_PATHS: "\"PrintQueue/Preview Content\""
         GENERATE_INFOPLIST_FILE: NO
-        TARGETED_DEVICE_FAMILY: "1,2"
+        # 1,2,6 = iPhone, iPad, Mac (idiom 6 = "Optimize Interface for Mac"): native Mac sizing
+        # instead of the default 77%-scaled iPad look, so text/controls render sharp and full-size.
+        TARGETED_DEVICE_FAMILY: "1,2,6"
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MACCATALYST: YES
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
