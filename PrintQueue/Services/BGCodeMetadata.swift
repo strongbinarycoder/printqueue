@@ -14,10 +14,24 @@ import Compression
 ///
 /// The Print Metadata block (type 4) is INI-style text, typically Deflate-compressed - which
 /// `Compression`/zlib handles natively, so no Heatshrink/MeatPack codec is required here.
+/// Filament details extracted from a bgcode file's Slicer Metadata, for matching/creating spools.
+struct BGCodeFilament {
+    var vendor: String?       // filament_vendor, e.g. "Overture"
+    var type: String?         // filament_type, e.g. "PETG"
+    var colorHex: String?     // filament_colour, e.g. "#FF8000"
+    var costPerKg: Double?    // filament_cost (per kg)
+    var maxVolumetricSpeed: Double?  // filament_max_volumetric_speed
+    var grams: Double?        // total filament used [g]
+}
+
 enum BGCodeMetadata {
+    /// Block type IDs (see github.com/prusa3d/libbgcode specifications).
+    private static let printMetaType = 4
+    private static let slicerMetaType = 2
+
     /// Filament grams parsed from a bgcode file's Print Metadata, or nil if not found.
     static func filamentGrams(from data: Data) -> Double? {
-        guard let meta = printMetadata(from: data) else { return nil }
+        guard let meta = metadata(from: data, blockType: printMetaType) else { return nil }
         // PrusaSlicer writes "total filament used [g]=57.37" and "filament used [g]=57.37".
         for key in ["total filament used [g]", "filament used [g]"] {
             if let v = meta[key], let g = Double(v) { return g }
@@ -25,9 +39,34 @@ enum BGCodeMetadata {
         return nil
     }
 
-    /// Parses the Print Metadata block into key/value pairs. Returns nil if the file isn't
-    /// valid bgcode or has no Print Metadata block.
-    static func printMetadata(from data: Data) -> [String: String]? {
+    /// Filament vendor/type/color/cost/MVS from the Slicer Metadata block (plus grams from Print
+    /// Metadata). Returns nil only if the file isn't valid bgcode.
+    static func filament(from data: Data) -> BGCodeFilament? {
+        let slicer = metadata(from: data, blockType: slicerMetaType) ?? [:]
+        let print = metadata(from: data, blockType: printMetaType) ?? [:]
+        guard !slicer.isEmpty || !print.isEmpty else { return nil }
+
+        func unquote(_ s: String?) -> String? {
+            guard var v = s else { return nil }
+            if v.hasPrefix("\"") && v.hasSuffix("\"") && v.count >= 2 { v = String(v.dropFirst().dropLast()) }
+            return v.isEmpty ? nil : v
+        }
+
+        var f = BGCodeFilament()
+        f.vendor = unquote(slicer["filament_vendor"])
+        f.type = unquote(slicer["filament_type"])
+        f.colorHex = unquote(slicer["filament_colour"])
+        f.costPerKg = (slicer["filament_cost"]).flatMap(Double.init)
+        f.maxVolumetricSpeed = (slicer["filament_max_volumetric_speed"]).flatMap(Double.init)
+        for key in ["total filament used [g]", "filament used [g]"] {
+            if let g = print[key].flatMap(Double.init) { f.grams = g; break }
+        }
+        return f
+    }
+
+    /// Parses the requested metadata block into key/value pairs. Returns nil if the file isn't
+    /// valid bgcode or has no such block.
+    static func metadata(from data: Data, blockType wanted: Int) -> [String: String]? {
         let bytes = [UInt8](data)
         guard bytes.count >= 10, bytes[0] == 0x47, bytes[1] == 0x43, bytes[2] == 0x44, bytes[3] == 0x45 else {
             return nil  // not "GCDE"
@@ -55,7 +94,7 @@ enum BGCodeMetadata {
             let dataStart = p
             guard dataStart + cSize <= bytes.count else { return nil }
 
-            if type == 4 {  // Print Metadata
+            if type == wanted {
                 let payload = Data(bytes[dataStart..<dataStart + cSize])
                 let raw = comp == 1 ? inflate(payload, expectedSize: uSize) : payload
                 guard let raw, let text = String(data: raw, encoding: .utf8) else { return nil }

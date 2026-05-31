@@ -241,6 +241,13 @@ actor PrusaLinkClient {
         return BGCodeMetadata.filamentGrams(from: data)
     }
 
+    /// Downloads a print file and extracts full filament details (vendor/type/color/cost/grams)
+    /// from the bgcode metadata. Returns nil if the file can't be downloaded (e.g. it's printing).
+    func filamentInfo(path: String, settings: AppSettings) async -> BGCodeFilament? {
+        guard case .ok(let data) = await download(path: path, settings: settings) else { return nil }
+        return BGCodeMetadata.filament(from: data)
+    }
+
     /// Downloads a file's thumbnail PNG (from refs.thumbnail). Returns nil on any failure.
     func thumbnail(path: String, settings: AppSettings) async -> Data? {
         guard let base = try? baseURL(settings), let url = URL(string: path, relativeTo: base) else { return nil }

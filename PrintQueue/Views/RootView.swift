@@ -190,7 +190,8 @@ struct RootView: View {
         }
     }
 
-    /// Downloads + parses grams for up to a few cards missing a weight, skipping the file that's
+    /// Downloads bgcode for cards still missing weight or a real filament, fills grams, and links
+    /// the card to a matching inventory spool (creating one if none matches). Skips the file that's
     /// printing right now (its download is firmware-locked) and files that have failed too often.
     /// Fetches projects fresh from the context each pass - the @Query array would be stale when
     /// read from inside the long-lived backfill task.
@@ -202,17 +203,34 @@ struct RootView: View {
         let all = (try? ctx.fetch(FetchDescriptor<ProjectModel>())) ?? []
         let candidates = all.filter {
             guard let f = $0.gcodeFilename, !f.isEmpty else { return false }
-            return $0.gramsEstimate == 0 && f != printingNow && (gramsTries[f] ?? 0) < 3
+            // Needs work if it has no weight yet OR isn't linked to a real spool.
+            let needs = $0.gramsEstimate == 0 || $0.filamentId == nil
+            return needs && f != printingNow && (gramsTries[f] ?? 0) < 3
         }
         for p in candidates.prefix(3) {
             guard let f = p.gcodeFilename else { continue }
-            if let grams = await printer.fetchFilamentGrams(path: "/usb/\(f)", settings: snapshot), grams > 0 {
-                p.gramsEstimate = grams
-                try? ctx.save()
-                gramsTries[f] = nil
-            } else {
+            guard let info = await printer.fetchFilamentInfo(path: "/usb/\(f)", settings: snapshot) else {
                 gramsTries[f] = (gramsTries[f] ?? 0) + 1
+                continue
             }
+            if let g = info.grams, g > 0 { p.gramsEstimate = g }
+            applyFilament(info, to: p)
+            try? ctx.save()
+            gramsTries[f] = nil
+        }
+    }
+
+    /// Links a card to the inventory spool that best matches the bgcode filament; if none matches,
+    /// creates a new spool and links it (so the card never stays "Generic" once parsed).
+    private func applyFilament(_ info: BGCodeFilament, to project: ProjectModel) {
+        guard info.type != nil || info.vendor != nil || info.colorHex != nil else { return }
+        let inventory = (try? ctx.fetch(FetchDescriptor<FilamentModel>())) ?? []
+        if let match = FilamentMatcher.bestMatch(for: info, in: inventory) {
+            FilamentMatcher.apply(match, to: project)
+        } else {
+            let spool = FilamentMatcher.makeSpool(from: info)
+            ctx.insert(spool)
+            FilamentMatcher.apply(spool, to: project)
         }
     }
 
