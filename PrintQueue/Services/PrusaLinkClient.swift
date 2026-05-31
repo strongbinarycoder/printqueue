@@ -200,6 +200,24 @@ actor PrusaLinkClient {
         return (root.children ?? []).filter { $0.isPrintFile }
     }
 
+    /// Downloads a print file's raw bytes (from refs.download, e.g. "/usb/NAME.BGC"). Returns nil
+    /// on failure. Note: PrusaLink returns 404 for the download path while that file is PRINTING or
+    /// PAUSED (firmware policy), so this only succeeds for idle files.
+    func download(path: String, settings: AppSettings) async -> Data? {
+        guard let base = try? baseURL(settings), let url = URL(string: path, relativeTo: base) else { return nil }
+        var req = URLRequest(url: url)
+        req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
+        guard let (data, resp) = try? await session.data(for: req),
+              let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
+        return data
+    }
+
+    /// Downloads a print file and extracts its estimated filament grams from the bgcode metadata.
+    func filamentGrams(path: String, settings: AppSettings) async -> Double? {
+        guard let data = await download(path: path, settings: settings) else { return nil }
+        return BGCodeMetadata.filamentGrams(from: data)
+    }
+
     /// Downloads a file's thumbnail PNG (from refs.thumbnail). Returns nil on any failure.
     func thumbnail(path: String, settings: AppSettings) async -> Data? {
         guard let base = try? baseURL(settings), let url = URL(string: path, relativeTo: base) else { return nil }

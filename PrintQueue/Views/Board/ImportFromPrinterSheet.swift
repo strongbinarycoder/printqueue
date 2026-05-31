@@ -17,6 +17,7 @@ struct ImportFromPrinterSheet: View {
     @State private var selected: Set<String> = []
     @State private var thumbnails: [String: Data] = [:]
     @State private var loading = true
+    @State private var importing = false
     @State private var error: String?
 
     private var importable: [PrusaLinkFileNode] {
@@ -43,9 +44,13 @@ struct ImportFromPrinterSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add \(selected.count > 0 ? "(\(selected.count))" : "")") { importSelected() }
-                        .bold()
-                        .disabled(selected.isEmpty)
+                    if importing {
+                        ProgressView()
+                    } else {
+                        Button("Add \(selected.count > 0 ? "(\(selected.count))" : "")") { importSelected() }
+                            .bold()
+                            .disabled(selected.isEmpty)
+                    }
                 }
             }
         }
@@ -167,17 +172,30 @@ struct ImportFromPrinterSheet: View {
 
     private func importSelected() {
         let chosen = files.filter { selected.contains($0.name) }
-        let projects: [ProjectModel] = chosen.map { file in
-            let parsed = SlicerFilename.parse(file.label)
-            let p = ProjectModel(name: parsed.name, status: .queued)
-            p.gcodeFilename = file.name
-            if let lh = parsed.layerHeight { p.layerHeight = lh }
-            if let mins = parsed.minutes { p.printMinutes = mins }
-            if let mat = parsed.material { p.filamentType = mat }
-            return p
+        importing = true
+        Task {
+            var projects: [ProjectModel] = []
+            for file in chosen {
+                let parsed = SlicerFilename.parse(file.label)
+                let p = ProjectModel(name: parsed.name, status: .queued)
+                p.gcodeFilename = file.name
+                if let lh = parsed.layerHeight { p.layerHeight = lh }
+                if let mins = parsed.minutes { p.printMinutes = mins }
+                if let mat = parsed.material { p.filamentType = mat }
+                // Pull real filament grams from the bgcode header (idle files only; the
+                // printer blocks downloads for a file while it's printing).
+                if let dl = file.refs?.download,
+                   let grams = await printer.fetchFilamentGrams(path: dl, settings: settings) {
+                    p.gramsEstimate = grams
+                }
+                projects.append(p)
+            }
+            await MainActor.run {
+                onImport(projects)
+                importing = false
+                dismiss()
+            }
         }
-        onImport(projects)
-        dismiss()
     }
 }
 

@@ -93,6 +93,12 @@ final class PrinterStore {
         await client.thumbnail(path: path, settings: settings)
     }
 
+    /// Downloads a file and extracts filament grams from its bgcode metadata (nil if unavailable,
+    /// e.g. the file is currently printing so the download is blocked).
+    func fetchFilamentGrams(path: String, settings: AppSettings) async -> Double? {
+        await client.filamentGrams(path: path, settings: settings)
+    }
+
     func testPrusaConnect(settings: AppSettings) async -> Result<[String: Any], Error> {
         do { return .success(try await connect.version(apiKey: settings.prusaConnectApiKey)) }
         catch { return .failure(error) }
