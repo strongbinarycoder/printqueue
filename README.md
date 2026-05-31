@@ -10,8 +10,11 @@ talks directly to your printer on your local network and to Prusa Connect's
 cloud API using credentials you enter on-device.
 
 <p align="center">
-  <img src="docs/board.png" alt="PrintQueue kanban board" width="320">
+  <img src="docs/board.png" alt="Kanban print queue" width="250">
+  <img src="docs/filaments.png" alt="Filament inventory" width="250">
+  <img src="docs/analytics.png" alt="Profit analytics from sales" width="250">
 </p>
+<p align="center"><em>Print queue, filament inventory, and profit analytics from real sales</em></p>
 
 ## Features
 
