@@ -13,16 +13,31 @@ cloud API using credentials you enter on-device.
 
 - **Kanban board** - Queued / Printing / Done / Failed, with drag-and-drop and
   a slicer-settings summary per project.
+- **Import from printer** - lists the sliced files on your printer (via
+  PrusaLink), parses name / material / layer / time from each filename, and
+  creates project cards. Filament weight and the real filament (vendor, type,
+  colour, cost) are read from the bgcode metadata and matched to an inventory
+  spool (or a new one is created).
+- **Auto-track active prints** (optional, on by default) - when the printer
+  starts a job that isn't on the board, it's added/promoted to Printing
+  automatically. Filament weight backfills from the bgcode once the print
+  finishes (the printer locks file downloads while printing).
 - **Filament inventory** - spool tracking with remaining weight, low-stock
   alerts, ~20 brand/material default profiles, OpenPrintTag NFC import, and
   Prusament QR import.
 - **Swatch card generator** - printable 40x30 mm filament labels (PDF/PNG) with
   a `pq://spool/<id>` QR that deep-links back into the app.
 - **Live printer dashboard** (PrusaLink) - progress, temperatures, pause /
-  resume / stop, storage, and camera snapshots.
+  resume / stop, storage, and camera snapshots. Live RTSP stream opens in an
+  external player (VLC); see the camera note below.
 - **Prusa Connect** - remote gcode upload from anywhere.
 - **Cost & analytics** - per-print cost from filament + electricity + labor +
-  depreciation + failure markup, with profit tracking and charts.
+  depreciation + failure markup, with charts.
+- **Real profit from sales** - import an order CSV exported from Etsy, Shopify,
+  or Amazon. Sales match to projects by SKU (or item name), and profit is
+  computed from actual net revenue (gross + shipping - platform fees) minus
+  print cost per unit sold. Falls back to a manual sale price when you haven't
+  imported sales.
 
 ## Privacy & secrets (read this)
 
@@ -85,6 +100,23 @@ PrintQueue has **no backend and stores no secrets in this repository**.
      your printer's average wattage (a Core One L is roughly 120-200 W while
      printing). This drives the cost and profit numbers.
 
+## Tracking real profit from sales
+
+In **Analytics → Import Sales**, choose an order CSV exported from your seller
+dashboard (Etsy: *Shop Manager → Settings → Download Data → Order Items*;
+Shopify/Amazon export similarly). Each row matches to a project by **SKU**
+(set it in the project's edit sheet) or by item name, with a review step for
+anything unmatched. Profit then reflects real net revenue minus print cost.
+Tax is stored but excluded from profit (it's remitted, not income).
+
+## Camera / live stream
+
+The Printer screen shows polled camera **snapshots** in-app (works everywhere).
+For the **live RTSP stream**, the app hands the `rtsp://` URL to an external
+player (VLC). Embedded in-app RTSP playback is **not available on Mac
+Catalyst** - the VLCKit binary has no Catalyst slice - so the stream is opened
+externally rather than embedded. Snapshots remain the in-app live view.
+
 ## First-run demo data
 
 A fresh install seeds a few generic example projects and filament spools
@@ -95,12 +127,16 @@ just illustration - delete it and add your own. See
 ## Architecture
 
 - **SwiftData** models (`ProjectModel`, `FilamentModel`, `AppSettings`,
-  `HistoryEntry`) with optional CloudKit sync.
-- **Services** - `PrusaLinkClient` (local HTTP polling), `PrusaConnectClient`
-  (OctoPrint-compatible cloud upload), `OpenPrintTagDecoder` (CBOR), and
-  `PrinterStore` (observable polling actor).
+  `HistoryEntry`, `SaleRecord`) with optional CloudKit sync.
+- **Services** - `PrusaLinkClient` (local HTTP polling + file download),
+  `PrusaConnectClient` (OctoPrint-compatible cloud upload), `OpenPrintTagDecoder`
+  (CBOR), `BGCodeMetadata` (binary gcode metadata parser for filament/grams),
+  `SalesCSV` (marketplace CSV parser), `FilamentMatcher`, and `PrinterStore`
+  (observable polling actor).
 - **Views** split by feature: Board, Filaments, Printer, Analytics, Settings.
 - Monospaced, dark UI theme in `PrintQueue/Theme/Theme.swift`.
+- Mac build uses the "Optimize for Mac" idiom (`UIDeviceFamily` includes 6) for
+  native sizing rather than scaled iPad layout.
 
 ## Contributing
 
