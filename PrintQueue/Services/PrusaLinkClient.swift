@@ -64,7 +64,7 @@ struct PrusaLinkFileRefs: Codable, Equatable {
 struct PrusaLinkFileNode: Codable, Equatable, Identifiable {
     var name: String
     var display_name: String?
-    var type: String?            // "FOLDER" or "PRINT_FILE"
+    var type: String? // "FOLDER" or "PRINT_FILE"
     var m_timestamp: Int?
     var size: Int64?
     var ro: Bool?
@@ -144,7 +144,7 @@ actor PrusaLinkClient {
         req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
         do {
             let (data, resp) = try await session.data(for: req)
-            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            if let http = resp as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
                 throw PrusaLinkError.http(http.statusCode)
             }
             do { return try JSONDecoder().decode(T.self, from: data) }
@@ -164,7 +164,7 @@ actor PrusaLinkClient {
             let (data, resp) = try await session.data(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             if code == 204 || data.isEmpty { return nil }
-            if !(200..<300).contains(code) { throw PrusaLinkError.http(code) }
+            if !(200 ..< 300).contains(code) { throw PrusaLinkError.http(code) }
             do { return try JSONDecoder().decode(T.self, from: data) }
             catch { throw PrusaLinkError.decode(String(describing: error)) }
         } catch let e as PrusaLinkError { throw e }
@@ -179,7 +179,7 @@ actor PrusaLinkClient {
         req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
         do {
             let (_, resp) = try await session.data(for: req)
-            if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            if let http = resp as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
                 throw PrusaLinkError.http(http.statusCode)
             }
         } catch let e as PrusaLinkError { throw e }
@@ -228,7 +228,7 @@ actor PrusaLinkClient {
         do {
             let (data, resp) = try await downloadSession.data(for: req)
             guard let http = resp as? HTTPURLResponse else { return .failed("no-http") }
-            guard (200..<300).contains(http.statusCode) else { return .failed("http-\(http.statusCode)") }
+            guard (200 ..< 300).contains(http.statusCode) else { return .failed("http-\(http.statusCode)") }
             return .ok(data)
         } catch {
             return .failed("err-\(error.localizedDescription)")
@@ -254,7 +254,7 @@ actor PrusaLinkClient {
         var req = URLRequest(url: url)
         req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
         guard let (data, resp) = try? await session.data(for: req),
-              let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
+              let http = resp as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode) else { return nil }
         return data
     }
 
@@ -264,7 +264,7 @@ actor PrusaLinkClient {
         var req = URLRequest(url: url)
         req.setValue(settings.prusaLinkApiKey, forHTTPHeaderField: "X-Api-Key")
         let (data, resp) = try await session.data(for: req)
-        if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+        if let http = resp as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
             throw PrusaLinkError.http(http.statusCode)
         }
         return data

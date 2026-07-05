@@ -9,7 +9,7 @@ private struct ReadableWidth: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: max)
-            .frame(maxWidth: .infinity)  // center the capped content in the available space
+            .frame(maxWidth: .infinity) // center the capped content in the available space
     }
 }
 

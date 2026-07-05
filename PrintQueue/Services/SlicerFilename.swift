@@ -11,10 +11,10 @@ import Foundation
 /// match the pattern still import cleanly with just a tidied-up name.
 struct SlicerFilename {
     var name: String
-    var nozzle: Double?        // mm, e.g. 0.4
-    var layerHeight: Double?   // mm, e.g. 0.2
-    var material: String?      // e.g. "PETG"
-    var minutes: Double?       // estimated print time in minutes
+    var nozzle: Double? // mm, e.g. 0.4
+    var layerHeight: Double? // mm, e.g. 0.2
+    var material: String? // e.g. "PETG"
+    var minutes: Double? // estimated print time in minutes
 
     /// Marker like "_0.4n_0.2mm_" that separates the name from the slicer suffix.
     private static let marker = try! NSRegularExpression(
@@ -40,7 +40,7 @@ struct SlicerFilename {
         let suffix = ns.substring(from: m.range.location + m.range.length)
         let parts = suffix.split(separator: "_").map(String.init)
         let material = parts.first.map { $0.uppercased() }
-        let minutes = parts.compactMap { parseDuration($0) }.last  // time token is last
+        let minutes = parts.compactMap { parseDuration($0) }.last // time token is last
 
         return SlicerFilename(
             name: cleanName(rawName),

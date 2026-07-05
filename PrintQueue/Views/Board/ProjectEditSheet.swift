@@ -24,7 +24,7 @@ struct ProjectEditSheet: View {
                     Picker("Status", selection: $project.statusRaw) {
                         ForEach(ProjectStatus.allCases) { Text($0.label).tag($0.rawValue) }
                     }
-                    Stepper("Priority \(project.priority)", value: $project.priority, in: 1...99)
+                    Stepper("Priority \(project.priority)", value: $project.priority, in: 1 ... 99)
                 }
 
                 Section("Filament") {
@@ -52,8 +52,8 @@ struct ProjectEditSheet: View {
 
                 Section("Slicer") {
                     HStack { Text("Layer height"); Spacer(); TextField("mm", value: $project.layerHeight, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                    Stepper("Perimeters \(project.walls)", value: $project.walls, in: 1...20)
-                    Stepper("Top/bottom \(project.topBottom)", value: $project.topBottom, in: 0...20)
+                    Stepper("Perimeters \(project.walls)", value: $project.walls, in: 1 ... 20)
+                    Stepper("Top/bottom \(project.topBottom)", value: $project.topBottom, in: 0 ... 20)
                     HStack { Text("Infill %"); Spacer(); TextField("%", value: $project.infill, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing) }
                     Picker("Infill pattern", selection: $project.infillPattern) {
                         ForEach(infillPatterns, id: \.self) { Text($0).tag($0) }
@@ -63,7 +63,7 @@ struct ProjectEditSheet: View {
                         Picker("Support type", selection: $project.supportType) {
                             ForEach(supportTypes, id: \.self) { Text($0).tag($0) }
                         }
-                        Stepper("Overhang \(project.overhangThreshold)°", value: $project.overhangThreshold, in: 0...90, step: 5)
+                        Stepper("Overhang \(project.overhangThreshold)°", value: $project.overhangThreshold, in: 0 ... 90, step: 5)
                     }
                     Toggle("Brim", isOn: $project.brim)
                     Toggle("Ironing", isOn: $project.ironing)

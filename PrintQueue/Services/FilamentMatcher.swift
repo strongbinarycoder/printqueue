@@ -27,7 +27,7 @@ enum FilamentMatcher {
             if let wantColor, let spoolColor = rgb(spool.colorHex) {
                 s += colorDistance(wantColor, spoolColor)
             } else {
-                s += 50  // unknown color: mild penalty, don't block a vendor+type match
+                s += 50 // unknown color: mild penalty, don't block a vendor+type match
             }
             return s
         }

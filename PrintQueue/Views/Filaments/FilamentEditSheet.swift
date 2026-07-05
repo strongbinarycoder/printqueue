@@ -27,26 +27,26 @@ struct FilamentEditSheet: View {
                     HStack { Text("Price /kg"); Spacer(); TextField("0.00", value: $filament.pricePerKg, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                 }
                 Section("Temps") {
-                    Stepper("Nozzle low \(filament.nozzleTempMin)°", value: $filament.nozzleTempMin, in: 150...350)
-                    Stepper("Nozzle high \(filament.nozzleTempMax)°", value: $filament.nozzleTempMax, in: 150...350)
-                    Stepper("Bed low \(filament.bedTempMin)°", value: $filament.bedTempMin, in: 0...120)
-                    Stepper("Bed high \(filament.bedTempMax)°", value: $filament.bedTempMax, in: 0...120)
+                    Stepper("Nozzle low \(filament.nozzleTempMin)°", value: $filament.nozzleTempMin, in: 150 ... 350)
+                    Stepper("Nozzle high \(filament.nozzleTempMax)°", value: $filament.nozzleTempMax, in: 150 ... 350)
+                    Stepper("Bed low \(filament.bedTempMin)°", value: $filament.bedTempMin, in: 0 ... 120)
+                    Stepper("Bed high \(filament.bedTempMax)°", value: $filament.bedTempMax, in: 0 ... 120)
                 }
                 Section("Drying") {
                     Toggle("Drying required", isOn: $filament.dryingRequired)
                     if filament.dryingRequired {
-                        Stepper("Temp \(filament.dryTemp)°", value: $filament.dryTemp, in: 30...120)
-                        Stepper("Hours \(filament.dryHours)", value: $filament.dryHours, in: 1...48)
+                        Stepper("Temp \(filament.dryTemp)°", value: $filament.dryTemp, in: 30 ... 120)
+                        Stepper("Hours \(filament.dryHours)", value: $filament.dryHours, in: 1 ... 48)
                     }
                 }
                 Section {
-                    HStack { Text("Flow ratio"); Spacer(); TextField("1.00", value: $filament.flowRatio, format: .number.precision(.fractionLength(0...3))).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    HStack { Text("Flow ratio"); Spacer(); TextField("1.00", value: $filament.flowRatio, format: .number.precision(.fractionLength(0 ... 3))).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                     HStack { Text("Max volumetric"); Spacer(); TextField("mm³/s", value: $filament.maxVolumetricSpeed, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                    HStack { Text("Pressure advance"); Spacer(); TextField("K", value: $filament.pressureAdvance, format: .number.precision(.fractionLength(0...4))).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                    Stepper("Fan min \(filament.fanMinPct)%", value: $filament.fanMinPct, in: 0...100, step: 5)
-                    Stepper("Fan max \(filament.fanMaxPct)%", value: $filament.fanMaxPct, in: 0...100, step: 5)
-                    Stepper("Softening temp \(filament.softeningTempC)°", value: $filament.softeningTempC, in: 0...250, step: 1)
-                    HStack { Text("Transmission distance"); Spacer(); TextField("TD", value: $filament.transmissionDistance, format: .number.precision(.fractionLength(0...1))).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    HStack { Text("Pressure advance"); Spacer(); TextField("K", value: $filament.pressureAdvance, format: .number.precision(.fractionLength(0 ... 4))).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                    Stepper("Fan min \(filament.fanMinPct)%", value: $filament.fanMinPct, in: 0 ... 100, step: 5)
+                    Stepper("Fan max \(filament.fanMaxPct)%", value: $filament.fanMaxPct, in: 0 ... 100, step: 5)
+                    Stepper("Softening temp \(filament.softeningTempC)°", value: $filament.softeningTempC, in: 0 ... 250, step: 1)
+                    HStack { Text("Transmission distance"); Spacer(); TextField("TD", value: $filament.transmissionDistance, format: .number.precision(.fractionLength(0 ... 1))).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                     HStack { Text("Empty spool weight"); Spacer(); TextField("g", value: $filament.emptySpoolWeightG, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                 } header: {
                     Text("Calibration")
@@ -88,7 +88,7 @@ struct ImportQRSheet: View {
             Form {
                 Section("QR URL") {
                     TextField("https://prusament.com/spool?t=PLA&c=...", text: $url, axis: .vertical)
-                        .lineLimit(2...5)
+                        .lineLimit(2 ... 5)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onChange(of: url) { _, new in tryParse(new) }

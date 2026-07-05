@@ -7,8 +7,8 @@ import Foundation
 struct FilamentProfile: Identifiable, Hashable {
     let id: String
     let brand: String
-    let line: String                // e.g. "PLA Basic", "PolyTerra PLA", "ASA Pro"
-    let material: String            // PLA / PETG / ABS / TPU / PA-CF / PC / ASA / PA612-CF
+    let line: String // e.g. "PLA Basic", "PolyTerra PLA", "ASA Pro"
+    let material: String // PLA / PETG / ABS / TPU / PA-CF / PC / ASA / PA612-CF
     let nozzleMin: Int
     let nozzleMax: Int
     let bedMin: Int
@@ -16,9 +16,9 @@ struct FilamentProfile: Identifiable, Hashable {
     let fanMin: Int
     let fanMax: Int
     let flowRatio: Double
-    let maxVolumetricSpeed: Double  // mm³/s; 0 = unknown
-    let pressureAdvance: Double     // K-value; 0 = unknown
-    let softeningTempC: Int         // 0 = unknown
+    let maxVolumetricSpeed: Double // mm³/s; 0 = unknown
+    let pressureAdvance: Double // K-value; 0 = unknown
+    let softeningTempC: Int // 0 = unknown
     let dryingRequired: Bool
     let dryTempC: Int
     let dryHours: Int

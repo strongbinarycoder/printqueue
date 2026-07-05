@@ -52,8 +52,8 @@ final class ProjectModel {
     var ironing: Bool = false
 
     // Cost / revenue
-    var salePrice: Double = 0          // manual list price; used as fallback when no SaleRecords exist
-    var sku: String = ""               // optional SKU to match imported sales rows to this project
+    var salePrice: Double = 0 // manual list price; used as fallback when no SaleRecords exist
+    var sku: String = "" // optional SKU to match imported sales rows to this project
     var laborMinutes: Double = 0
     var laborRate: Double = 0
 

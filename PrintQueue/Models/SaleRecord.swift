@@ -11,16 +11,16 @@ final class SaleRecord {
     var projectId: String?
 
     var date: Date = Date()
-    var channel: String = ""            // "Etsy", "Shopify", "Amazon", "Manual", ...
+    var channel: String = "" // "Etsy", "Shopify", "Amazon", "Manual", ...
     var orderId: String = ""
     var itemName: String = ""
     var sku: String = ""
 
     var units: Int = 1
-    var gross: Double = 0               // item subtotal the buyer paid (before fees)
-    var platformFee: Double = 0         // transaction/processing/listing fees
-    var shipping: Double = 0            // shipping charged/paid
-    var tax: Double = 0                 // sales tax collected (usually pass-through; excluded from profit)
+    var gross: Double = 0 // item subtotal the buyer paid (before fees)
+    var platformFee: Double = 0 // transaction/processing/listing fees
+    var shipping: Double = 0 // shipping charged/paid
+    var tax: Double = 0 // sales tax collected (usually pass-through; excluded from profit)
     var currency: String = "USD"
 
     init() {}

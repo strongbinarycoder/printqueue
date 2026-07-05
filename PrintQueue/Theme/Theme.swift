@@ -63,24 +63,24 @@ extension Color {
 
     var hex: String {
         #if canImport(UIKit)
-        let ui = UIColor(self)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+            let ui = UIColor(self)
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
         #else
-        return "#000000"
+            return "#000000"
         #endif
     }
 
     func contrasting() -> Color {
         #if canImport(UIKit)
-        let ui = UIColor(self)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
-        let yiq = (r * 299 + g * 587 + b * 114) / 1000
-        return yiq >= 0.5 ? Theme.bg : Theme.text
+            let ui = UIColor(self)
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+            let yiq = (r * 299 + g * 587 + b * 114) / 1000
+            return yiq >= 0.5 ? Theme.bg : Theme.text
         #else
-        return Theme.text
+            return Theme.text
         #endif
     }
 }

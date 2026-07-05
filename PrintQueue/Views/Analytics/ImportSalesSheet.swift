@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 import UniformTypeIdentifiers
 
 /// Imports a marketplace order CSV (Etsy/Shopify/Amazon export), matches each row to a project,

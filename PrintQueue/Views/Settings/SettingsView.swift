@@ -24,8 +24,8 @@ struct SettingsView: View {
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                 SecureField("PrusaLink API Key", text: $settings.prusaLinkApiKey)
-                Stepper("Poll every \(settings.pollIntervalPrinting)s while printing", value: $settings.pollIntervalPrinting, in: 5...300, step: 5)
-                Stepper("Poll every \(settings.pollIntervalIdle)s while idle", value: $settings.pollIntervalIdle, in: 10...600, step: 10)
+                Stepper("Poll every \(settings.pollIntervalPrinting)s while printing", value: $settings.pollIntervalPrinting, in: 5 ... 300, step: 5)
+                Stepper("Poll every \(settings.pollIntervalIdle)s while idle", value: $settings.pollIntervalIdle, in: 10 ... 600, step: 10)
                 Button {
                     Task { await testPrusaLink() }
                 } label: {
@@ -144,14 +144,14 @@ struct SettingsView: View {
         HStack {
             Text(title)
             Spacer()
-            TextField(unit, value: value, format: .number.precision(.fractionLength(decimals ? 0...4 : 0...0)))
+            TextField(unit, value: value, format: .number.precision(.fractionLength(decimals ? 0 ... 4 : 0 ... 0)))
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 96)
                 .focused($focusedField, equals: title)
-                #if !targetEnvironment(macCatalyst)
+            #if !targetEnvironment(macCatalyst)
                 .keyboardType(decimals ? .decimalPad : .numberPad)
-                #endif
+            #endif
             Text(unit)
                 .font(Mono.regular(10))
                 .foregroundStyle(.secondary)

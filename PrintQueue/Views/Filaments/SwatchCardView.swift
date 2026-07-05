@@ -1,7 +1,7 @@
-import SwiftUI
-import UniformTypeIdentifiers
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import SwiftUI
+import UniformTypeIdentifiers
 
 /// 40×30 mm spool label, rendered at print scale.
 /// Designed for the Filament Swatch System physical label book.

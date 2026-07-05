@@ -1,0 +1,10 @@
+# Conservative starter config. Whitespace + import hygiene ONLY.
+# No logic-changing or brace-moving rules, so first-format diffs stay small.
+# Applied per-file on save by the ~/.claude/hooks/format-swift.sh PostToolUse hook.
+# Copy this file into the other Swift repos to activate the formatter there.
+
+--swiftversion 6.0
+--indent 4
+--exclude Pods,.build,DerivedData
+
+--rules indent,linebreaks,consecutiveSpaces,consecutiveBlankLines,trailingSpace,blankLinesAtStartOfScope,blankLinesAtEndOfScope,spaceAroundBraces,spaceAroundBrackets,spaceAroundParens,spaceInsideBraces,spaceInsideBrackets,spaceInsideParens,spaceAroundOperators,spaceAroundComments,sortImports,duplicateImports

@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 enum Tab: String, CaseIterable, Identifiable {
     case board, analytics, filaments, printer, settings
@@ -186,7 +186,7 @@ struct RootView: View {
     private func gramsBackfillLoop() async {
         while !Task.isCancelled {
             await backfillGrams()
-            try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)  // every 60s
+            try? await Task.sleep(nanoseconds: 60 * 1_000_000_000) // every 60s
         }
     }
 
@@ -260,11 +260,11 @@ struct RootView: View {
     private func content(for tab: Tab) -> some View {
         let s = settings
         switch tab {
-        case .board:     BoardView(settings: s)
+        case .board: BoardView(settings: s)
         case .analytics: AnalyticsView(settings: s)
         case .filaments: FilamentsView(settings: s, scannedSpool: $scannedSpool)
-        case .printer:   PrinterView(settings: s)
-        case .settings:  SettingsView(settings: s)
+        case .printer: PrinterView(settings: s)
+        case .settings: SettingsView(settings: s)
         }
     }
 

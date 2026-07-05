@@ -54,8 +54,8 @@ struct CostBreakdown {
     let margin: Double
     let grams: Double
     let minutes: Double
-    var revenue: Double = 0       // sales revenue (or manual salePrice fallback)
-    var unitsSold: Int = 0        // total units across attributed sales
+    var revenue: Double = 0 // sales revenue (or manual salePrice fallback)
+    var unitsSold: Int = 0 // total units across attributed sales
 }
 
 enum CostCalc {
@@ -109,12 +109,12 @@ enum FuzzyMatch {
         let gramsA = Set(stride(from: 0, to: normA.count - 1, by: 1).compactMap { i -> String? in
             let start = normA.index(normA.startIndex, offsetBy: i)
             let end = normA.index(start, offsetBy: 2, limitedBy: normA.endIndex) ?? normA.endIndex
-            return String(normA[start..<end])
+            return String(normA[start ..< end])
         })
         let gramsB = Set(stride(from: 0, to: normB.count - 1, by: 1).compactMap { i -> String? in
             let start = normB.index(normB.startIndex, offsetBy: i)
             let end = normB.index(start, offsetBy: 2, limitedBy: normB.endIndex) ?? normB.endIndex
-            return String(normB[start..<end])
+            return String(normB[start ..< end])
         })
         let inter = gramsA.intersection(gramsB).count
         return Double(inter) / Double(Swift.max(gramsA.count, gramsB.count, 1))

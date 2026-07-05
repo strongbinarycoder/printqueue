@@ -123,19 +123,19 @@ struct PrinterView: View {
     /// failure and we surface a clear message instead of doing nothing.
     private func openStream(_ url: URL, vlcURL: URL?) {
         #if targetEnvironment(macCatalyst)
-        UIApplication.shared.open(url, options: [:]) { success in
-            if !success { showNoPlayerAlert = true }
-        }
+            UIApplication.shared.open(url, options: [:]) { success in
+                if !success { showNoPlayerAlert = true }
+            }
         #else
-        if let vlcURL, UIApplication.shared.canOpenURL(vlcURL) {
-            UIApplication.shared.open(vlcURL)
-        } else if UIApplication.shared.canOpenURL(url) {
-            UIApplication.shared.open(url)
-        } else if let store = URL(string: "https://apps.apple.com/app/vlc-for-mobile/id650377962") {
-            UIApplication.shared.open(store)
-        } else {
-            showNoPlayerAlert = true
-        }
+            if let vlcURL, UIApplication.shared.canOpenURL(vlcURL) {
+                UIApplication.shared.open(vlcURL)
+            } else if UIApplication.shared.canOpenURL(url) {
+                UIApplication.shared.open(url)
+            } else if let store = URL(string: "https://apps.apple.com/app/vlc-for-mobile/id650377962") {
+                UIApplication.shared.open(store)
+            } else {
+                showNoPlayerAlert = true
+            }
         #endif
     }
 
@@ -336,8 +336,8 @@ struct PrinterView: View {
                 .font(Mono.semibold(15))
                 .foregroundStyle(Theme.text)
             Text(settings.prusaConnectEnabled
-                 ? "PrusaLink is offline. Prusa Connect cloud upload is available — gcode you push will print when the printer comes online."
-                 : "Configure PrusaLink (local) or Prusa Connect (cloud) credentials in Settings. PrusaLink gives full telemetry; Connect works from anywhere with internet.")
+                ? "PrusaLink is offline. Prusa Connect cloud upload is available — gcode you push will print when the printer comes online."
+                : "Configure PrusaLink (local) or Prusa Connect (cloud) credentials in Settings. PrusaLink gives full telemetry; Connect works from anywhere with internet.")
                 .font(Mono.regular(11))
                 .foregroundStyle(Theme.textSecondary)
         }

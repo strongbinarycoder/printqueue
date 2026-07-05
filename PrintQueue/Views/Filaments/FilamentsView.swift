@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 enum FilamentTab: String, CaseIterable, Identifiable {
     case mine, defaults
@@ -255,7 +255,7 @@ struct FilamentsView: View {
 
     private func filamentFromOPT(_ opt: OpenPrintTagData) -> FilamentModel {
         let types = ["PLA", "PETG", "ABS", "TPU", "PA-CF", "ASA", "PC"]
-        let type = (1...types.count).contains(opt.materialType) ? types[opt.materialType - 1] : "PLA"
+        let type = (1 ... types.count).contains(opt.materialType) ? types[opt.materialType - 1] : "PLA"
         let color = "#" + opt.colorHex.replacingOccurrences(of: "#", with: "")
         let net = opt.nominalWeightG - opt.containerWeightG
         let f = FilamentModel(name: "\(opt.vendorId.isEmpty ? "Imported" : opt.vendorId) \(opt.batchId.prefix(6))", brand: opt.vendorId.isEmpty ? "Unknown" : opt.vendorId, type: type, colorHex: color)

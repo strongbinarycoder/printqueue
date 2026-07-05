@@ -73,25 +73,25 @@ enum CBOR {
             return -signed - 1
         case 2:
             let n = try boundedCount(arg, idx, data)
-            let bytes = data.subdata(in: idx..<idx + n); idx += n
+            let bytes = data.subdata(in: idx ..< idx + n); idx += n
             return bytes
         case 3:
             let n = try boundedCount(arg, idx, data)
-            let bytes = data.subdata(in: idx..<idx + n); idx += n
+            let bytes = data.subdata(in: idx ..< idx + n); idx += n
             return String(data: bytes, encoding: .utf8) ?? ""
         case 4:
             // Each element is at least one byte, so the count cannot exceed remaining bytes.
             let count = try boundedCount(arg, idx, data)
             var arr: [Any] = []
             arr.reserveCapacity(count)
-            for _ in 0..<count { arr.append(try decodeAny(data, &idx, depth: depth + 1)) }
+            for _ in 0 ..< count { arr.append(try decodeAny(data, &idx, depth: depth + 1)) }
             return arr
         case 5:
             // Each entry is a key + value (>= 2 bytes), so cap the pair count at half the remainder.
             let count = try boundedCount(arg, idx, data)
             guard count <= (data.count - idx) / 2 || count == 0 else { throw OpenPrintTagError.oversized }
             var map: [String: Any] = [:]
-            for _ in 0..<count {
+            for _ in 0 ..< count {
                 let k = try decodeAny(data, &idx, depth: depth + 1)
                 let v = try decodeAny(data, &idx, depth: depth + 1)
                 map[String(describing: k)] = v
@@ -121,12 +121,12 @@ enum CBOR {
         case 26:
             guard idx + 4 <= data.count else { throw OpenPrintTagError.truncated }
             var v: UInt64 = 0
-            for i in 0..<4 { v = (v << 8) | UInt64(data[idx + i]) }
+            for i in 0 ..< 4 { v = (v << 8) | UInt64(data[idx + i]) }
             idx += 4; return v
         case 27:
             guard idx + 8 <= data.count else { throw OpenPrintTagError.truncated }
             var v: UInt64 = 0
-            for i in 0..<8 { v = (v << 8) | UInt64(data[idx + i]) }
+            for i in 0 ..< 8 { v = (v << 8) | UInt64(data[idx + i]) }
             idx += 8; return v
         default:
             throw OpenPrintTagError.truncated

@@ -1,5 +1,5 @@
-import Foundation
 import Compression
+import Foundation
 
 /// Minimal reader for Prusa binary G-code (.bgcode) that extracts the Print Metadata block.
 ///
@@ -16,12 +16,12 @@ import Compression
 /// `Compression`/zlib handles natively, so no Heatshrink/MeatPack codec is required here.
 /// Filament details extracted from a bgcode file's Slicer Metadata, for matching/creating spools.
 struct BGCodeFilament {
-    var vendor: String?       // filament_vendor, e.g. "Overture"
-    var type: String?         // filament_type, e.g. "PETG"
-    var colorHex: String?     // filament_colour, e.g. "#FF8000"
-    var costPerKg: Double?    // filament_cost (per kg)
-    var maxVolumetricSpeed: Double?  // filament_max_volumetric_speed
-    var grams: Double?        // total filament used [g]
+    var vendor: String? // filament_vendor, e.g. "Overture"
+    var type: String? // filament_type, e.g. "PETG"
+    var colorHex: String? // filament_colour, e.g. "#FF8000"
+    var costPerKg: Double? // filament_cost (per kg)
+    var maxVolumetricSpeed: Double? // filament_max_volumetric_speed
+    var grams: Double? // total filament used [g]
 }
 
 enum BGCodeMetadata {
@@ -69,7 +69,7 @@ enum BGCodeMetadata {
     static func metadata(from data: Data, blockType wanted: Int) -> [String: String]? {
         let bytes = [UInt8](data)
         guard bytes.count >= 10, bytes[0] == 0x47, bytes[1] == 0x43, bytes[2] == 0x44, bytes[3] == 0x45 else {
-            return nil  // not "GCDE"
+            return nil // not "GCDE"
         }
         let checksumType = u16(bytes, 8)
         let checksumSize = checksumType == 0 ? 0 : 4
@@ -87,15 +87,15 @@ enum BGCodeMetadata {
             }
             // Block-specific parameters before the data payload.
             switch type {
-            case 0, 2, 3, 4: p += 2          // metadata blocks: u16 encoding
-            case 5:          p += 6          // thumbnail: format/width/height
+            case 0, 2, 3, 4: p += 2 // metadata blocks: u16 encoding
+            case 5: p += 6 // thumbnail: format/width/height
             default: break
             }
             let dataStart = p
             guard dataStart + cSize <= bytes.count else { return nil }
 
             if type == wanted {
-                let payload = Data(bytes[dataStart..<dataStart + cSize])
+                let payload = Data(bytes[dataStart ..< dataStart + cSize])
                 let raw = comp == 1 ? inflate(payload, expectedSize: uSize) : payload
                 guard let raw, let text = String(data: raw, encoding: .utf8) else { return nil }
                 return parseINI(text)
@@ -117,7 +117,7 @@ enum BGCodeMetadata {
         // zlib stream has a 2-byte header; Compression's ZLIB algorithm expects raw deflate,
         // so skip the 2-byte zlib header and ignore the trailing 4-byte Adler checksum.
         guard data.count > 6 else { return nil }
-        let rawDeflate = data.subdata(in: 2..<data.count)
+        let rawDeflate = data.subdata(in: 2 ..< data.count)
         let capacity = max(expectedSize, 1) + 64
         var out = Data(count: capacity)
         let written = out.withUnsafeMutableBytes { dst -> Int in
@@ -130,7 +130,7 @@ enum BGCodeMetadata {
             }
         }
         guard written > 0 else { return nil }
-        out.removeSubrange(written..<out.count)
+        out.removeSubrange(written ..< out.count)
         return out
     }
 

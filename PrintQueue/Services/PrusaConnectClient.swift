@@ -31,7 +31,7 @@ actor PrusaConnectClient {
         do {
             let (data, resp) = try await session.data(for: req)
             guard let http = resp as? HTTPURLResponse else { throw PrusaConnectError.transport("No response") }
-            if !(200..<300).contains(http.statusCode) {
+            if !(200 ..< 300).contains(http.statusCode) {
                 let s = String(data: data, encoding: .utf8) ?? ""
                 throw PrusaConnectError.http(http.statusCode, s)
             }
@@ -69,7 +69,7 @@ actor PrusaConnectClient {
         do {
             let (data, resp) = try await session.upload(for: req, from: body)
             guard let http = resp as? HTTPURLResponse else { throw PrusaConnectError.transport("No response") }
-            if !(200..<300).contains(http.statusCode) {
+            if !(200 ..< 300).contains(http.statusCode) {
                 let s = String(data: data, encoding: .utf8) ?? ""
                 throw PrusaConnectError.http(http.statusCode, s)
             }

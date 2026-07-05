@@ -25,14 +25,14 @@ final class AppSettings {
 
     // RTSP camera (Prusa Camera Buddy3D live stream)
     var rtspEnabled: Bool = false
-    var rtspHost: String = ""              // e.g. 192.168.1.42 or buddy3d.local
+    var rtspHost: String = "" // e.g. 192.168.1.42 or buddy3d.local
     var rtspPort: Int = 8554
-    var rtspPath: String = "stream"        // path after the slash; Buddy3D default is "stream"
+    var rtspPath: String = "stream" // path after the slash; Buddy3D default is "stream"
     var rtspUsername: String = ""
     var rtspPassword: String = ""
 
     // Cost defaults. Users enter their own electricity rate in Settings (it's on every utility bill).
-    var electricityRate: Double = 0.17                 // ~US residential average $/kWh; override in Settings
+    var electricityRate: Double = 0.17 // ~US residential average $/kWh; override in Settings
     var printerWattage: Double = 200
     var defaultLaborRate: Double = 0
     var failureRatePercent: Double = 5

@@ -1,5 +1,5 @@
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 /// Lists sliced files on the printer (via PrusaLink) and lets the user pick which to add as
 /// Queued project cards. Fields are parsed from the slicer filename; filament grams are left

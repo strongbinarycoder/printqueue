@@ -27,15 +27,15 @@ enum SalesCSV {
     /// Field -> list of header aliases (lowercased, matched case-insensitively). Covers Etsy
     /// "Order Items"/"Orders", Shopify, and Amazon export header variations.
     private static let aliases: [String: [String]] = [
-        "date":     ["sale date", "order date", "date", "created at", "purchase date", "payment date"],
-        "orderId":  ["order id", "order number", "order #", "name", "amazon order id", "transaction id"],
+        "date": ["sale date", "order date", "date", "created at", "purchase date", "payment date"],
+        "orderId": ["order id", "order number", "order #", "name", "amazon order id", "transaction id"],
         "itemName": ["item name", "title", "product title", "listing title", "lineitem name", "item title", "product name"],
-        "sku":      ["sku", "lineitem sku", "product sku", "variant sku", "seller sku"],
-        "units":    ["quantity", "qty", "lineitem quantity", "number of items"],
-        "gross":    ["item total", "price", "lineitem price", "item subtotal", "product sales", "item price", "subtotal"],
-        "fee":      ["transaction fee", "fees", "lineitem discount", "selling fees", "fba fees", "commission", "card processing fees"],
+        "sku": ["sku", "lineitem sku", "product sku", "variant sku", "seller sku"],
+        "units": ["quantity", "qty", "lineitem quantity", "number of items"],
+        "gross": ["item total", "price", "lineitem price", "item subtotal", "product sales", "item price", "subtotal"],
+        "fee": ["transaction fee", "fees", "lineitem discount", "selling fees", "fba fees", "commission", "card processing fees"],
         "shipping": ["shipping", "shipping cost", "shipping price", "delivery price", "shipping credits"],
-        "tax":      ["sales tax", "tax", "vat", "item tax", "taxes"],
+        "tax": ["sales tax", "tax", "vat", "item tax", "taxes"],
         "currency": ["currency", "currency code"],
     ]
 

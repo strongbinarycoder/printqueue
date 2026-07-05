@@ -26,14 +26,14 @@ final class FilamentModel {
     var notes: String = ""
 
     // Slicer calibration (borrowed from 3dfilamentprofiles.com schema)
-    var flowRatio: Double = 1.0                // typical 0.92–1.05
-    var maxVolumetricSpeed: Double = 0         // mm³/s, 0 = unset
-    var pressureAdvance: Double = 0            // K-value, 0 = unset
-    var softeningTempC: Int = 0                // °C, 0 = unset
-    var fanMinPct: Int = 0                     // % cooling fan minimum
-    var fanMaxPct: Int = 100                   // % cooling fan maximum
-    var transmissionDistance: Double = 0       // TD rating, 0 = unrated; higher = more translucent
-    var emptySpoolWeightG: Double = 218        // tare weight; overrides default 218g
+    var flowRatio: Double = 1.0 // typical 0.92–1.05
+    var maxVolumetricSpeed: Double = 0 // mm³/s, 0 = unset
+    var pressureAdvance: Double = 0 // K-value, 0 = unset
+    var softeningTempC: Int = 0 // °C, 0 = unset
+    var fanMinPct: Int = 0 // % cooling fan minimum
+    var fanMaxPct: Int = 100 // % cooling fan maximum
+    var transmissionDistance: Double = 0 // TD rating, 0 = unrated; higher = more translucent
+    var emptySpoolWeightG: Double = 218 // tare weight; overrides default 218g
 
     // OpenPrintTag data (flattened to avoid nested @Model complexity)
     var hasOPT: Bool = false
